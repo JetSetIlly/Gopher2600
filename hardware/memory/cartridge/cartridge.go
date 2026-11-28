@@ -337,6 +337,8 @@ func (cart *Cartridge) Attach(loader cartridgeloader.Loader) error {
 		cart.mapper, err = new3e(cart.env)
 	case "E3P", "E3+", "3E+":
 		cart.mapper, err = new3ePlus(cart.env)
+	case "3PO":
+		cart.mapper, err = new3PO(cart.env)
 	case "EF":
 		cart.mapper, err = newEF(cart.env, auto && hasSuperchip(loader))
 	case "EFSC":
@@ -575,12 +577,7 @@ func (cart *Cartridge) GetSuperchargerBootstrap() mapper.CartSuperchargerBootstr
 	return nil
 }
 
-// CopyBanks returns the sequence of banks in a cartridge. To return the
-// next bank in the sequence, call the function with the instance of
-// banking.BankContent returned from the previous call. The end of the sequence is
-// indicated by the nil value. Start a new iteration with the nil argument.
-//
-// The length of the returned array value can be zero.
+// CopyBanks returns a copy of all the ROM banks in a cartridge
 func (cart *Cartridge) CopyBanks() ([]banking.Content, error) {
 	return cart.mapper.CopyBanks(), nil
 }

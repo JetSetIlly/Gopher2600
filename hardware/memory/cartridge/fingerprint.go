@@ -117,6 +117,11 @@ func fingerprint3ePlus(loader cartridgeloader.Loader) bool {
 	return loader.Contains([]byte{'T', 'J', '3', 'E'})
 }
 
+func fingerprint3PO(loader cartridgeloader.Loader) bool {
+	// 3PO cartridges have the key "C3PO" in the data
+	return loader.Contains([]byte{'C', '3', 'P', 'O'})
+}
+
 func fingerprintMnetwork(loader cartridgeloader.Loader) bool {
 	// limit size of MNetwork cartridges to 16k
 	if loader.Size() > 16384 {
@@ -670,6 +675,10 @@ func (cart *Cartridge) fingerprint(loader cartridgeloader.Loader) (string, error
 
 	if fingerprint3ePlus(loader) {
 		return "3E+", nil
+	}
+
+	if fingerprint3PO(loader) {
+		return "3PO", nil
 	}
 
 	if fingerprint3e(loader) {

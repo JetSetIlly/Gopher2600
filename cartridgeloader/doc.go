@@ -42,6 +42,7 @@
 //	DF              "DF"
 //	3E              "3E"
 //	3E+             "3E+"
+//	3PO				"3PO"
 //	Superbank       "SB"
 //	DPC (Pitfall2)  "DPC"
 //	DPC+            "DP+"
