@@ -133,7 +133,7 @@ func TestASCIIWithPaddles(t *testing.T) {
 				{"Backspace", "", 0x08},
 				{"Up", "", 0x0b},
 				{"Down", "", 0x0a},
-				{"Left", "", 0x08},
+				{"Left", "", 0x04},
 				{"Right", "", 0x15},
 			}
 			for _, k := range keys {

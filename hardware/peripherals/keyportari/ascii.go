@@ -78,7 +78,7 @@ func (kp *KeyportariASCII) HandleEvent(event ports.Event, data ports.EventData) 
 		case "Down":
 			v = 0x0a
 		case "Left":
-			v = 0x08
+			v = 0x04
 		case "Right":
 			v = 0x15
 		case "Escape":
