@@ -26,9 +26,11 @@ type KeyportariASCII struct {
 }
 
 func NewKeyportariASCII(env *environment.Environment, port plugging.PortID, bus ports.PeripheralBus) ports.Peripheral {
-	return &KeyportariASCII{
+	kp := &KeyportariASCII{
 		keyportari: newKeyportari(env, port, bus),
 	}
+	kp.plugDefault()
+	return kp
 }
 
 func (kp *KeyportariASCII) Snapshot() ports.Peripheral {
@@ -46,8 +48,8 @@ func (kp *KeyportariASCII) Protocol() string {
 func (kp *KeyportariASCII) HandleEvent(event ports.Event, data ports.EventData) (bool, error) {
 	switch event {
 	case ports.KeyportariUp:
-		kp.keydown = false
-		kp.writeSWCHx(0xff)
+		kp.swchKP = 0xff
+		kp.setKeydown(false)
 		return true, nil
 
 	case ports.KeyportariDown:
@@ -62,7 +64,7 @@ func (kp *KeyportariASCII) HandleEvent(event ports.Event, data ports.EventData) 
 			key = ev.Key
 		}
 
-		kp.keydown = true
+		kp.setKeydown(true)
 		var v uint8
 		switch key {
 		case "Return":

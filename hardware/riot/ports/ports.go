@@ -180,11 +180,16 @@ func (p *Ports) Plug(port plugging.PortID, create NewPeripheral) error {
 
 	var newPeriph Peripheral
 
+	// promoted is true if a shim is being removed and the peripheral attached to it is being moved
+	// to the port
+	var promoted bool
+
 	// if there is no create function then remove shim if one is present. do nothing if there is no
 	// shim then
 	if create == nil {
 		if existingShim, ok := existingPeriph.(PeripheralShim); ok {
 			newPeriph = existingShim.Periph()
+			promoted = true
 		} else {
 			return nil
 		}
@@ -205,6 +210,7 @@ func (p *Ports) Plug(port plugging.PortID, create NewPeripheral) error {
 				// (1) plugging in a PeriphNone in place of a shim causes the shim to be removed and
 				// replaced with the peripheral attached to it
 				newPeriph = existingShim.Periph()
+				promoted = true
 
 			} else if newShim, ok := newPeriph.(PeripheralShim); ok {
 				// (2) if both new peripheral and existing peripheral are shims then plug any child
@@ -233,6 +239,23 @@ func (p *Ports) Plug(port plugging.PortID, create NewPeripheral) error {
 
 	// if we reach this point we're either plugging in a new peripheral or a new shim. in the case
 	// of a shim existing peripherals will have been daisychained already
+
+	if promoted {
+		if newPeriph == nil {
+			newPeriph = NewPeripheralNone(p.env, port, p)
+		}
+
+		// the peripheral was plumbed into the shim. it must be plumbed directly into the ports bus
+		// again now that the shim has been removed
+		newPeriph.Plumb(p)
+
+		// the shim is discarded without being unplugged so the port lines may still be holding a
+		// value written by the shim. release the lines and let the peripheral reassert its state
+		// with the Reset() below
+		if port != plugging.PortPanel {
+			p.WriteSWCHx(port, 0xff)
+		}
+	}
 
 	newPeriph.Reset()
 
