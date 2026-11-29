@@ -49,7 +49,14 @@ func (dec decode) GetCoords() coords.TelevisionCoords {
 	return coords.TelevisionCoords{}
 }
 
-func newDecode(dsm *Disassembly, startingBank int, copiedBanks []banking.Content) (*decode, error) {
+func newDecode(dsm *Disassembly) (*decode, error) {
+	startingBank := dsm.vcs.Mem.Cart.GetBank(cpu.Reset).Number
+
+	copiedBanks, err := dsm.vcs.Mem.Cart.CopyBanks()
+	if err != nil {
+		return nil, err
+	}
+
 	dec := decode{
 		sym:           &dsm.Sym,
 		cartridgeBits: dsm.vcs.Mem.Cart.CartridgeBits(),
@@ -66,13 +73,13 @@ func newDecode(dsm *Disassembly, startingBank int, copiedBanks []banking.Content
 	dec.mc = cpu.NewCPU(dec.mem)
 	dec.mc.NoFlowControl = true
 
-	dec.disasmEntries.Entries = make([][]*Entry, len(copiedBanks))
-	for b := range copiedBanks {
+	dec.disasmEntries.Entries = make([][]*Entry, dsm.vcs.Mem.Cart.NumBanks())
+	for b := range dec.disasmEntries.Entries {
 		dec.disasmEntries.Entries[b] = make([]*Entry, int(dec.cartridgeBits)+1)
 	}
 
 	// basic decoding pass
-	err := dec.decode()
+	err = dec.decode()
 	if err != nil {
 		return nil, err
 	}
@@ -374,7 +381,7 @@ func (dec *decode) decode() error {
 
 				// continue if entry has already been decoded
 				e := dec.disasmEntries.Entries[bank.Number][address&dec.cartridgeBits]
-				if e != nil && e.Level > EntryLevelUnmappable {
+				if e != nil && e.Level >= EntryLevelDecoded {
 					continue
 				}
 

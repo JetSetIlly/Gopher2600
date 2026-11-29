@@ -605,10 +605,6 @@ func (win *winDisasm) drawEntries(id string, entries []*disassembly.Entry, curre
 		}
 		if imgui.TableNextColumn() {
 			draw(entries[i].Operand.Resolve(), win.img.cols.DisasmOperand)
-			if !entries[i].Result.Final {
-				imgui.SameLine()
-				draw("...", win.img.cols.DisasmNotes)
-			}
 		}
 		if imgui.TableNextColumn() {
 			draw(entries[i].Cycles(), win.img.cols.DisasmCycles)
