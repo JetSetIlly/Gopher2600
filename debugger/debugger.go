@@ -1238,9 +1238,6 @@ func (dbg *Debugger) attachCartridge(cartload cartridgeloader.Loader) (e error) 
 		}
 	}
 
-	// perform disassembly in the background
-	dbg.Disasm.FromMemory(true)
-
 	// check for cartridge ejection. if the NoEject option is set then return error
 	if dbg.opts.NoEject && dbg.vcs.Mem.Cart.IsEjected() {
 		// if there is an error left over from the AttachCartridge() call
@@ -1255,8 +1252,16 @@ func (dbg *Debugger) attachCartridge(cartload cartridgeloader.Loader) (e error) 
 	dbg.ref.Clear()
 	dbg.counter.Clear()
 
-	// make sure everything is reset after disassembly (including breakpoints, etc.)
+	// make sure everything is reset
 	dbg.reset(newCartridge)
+
+	// perform disassembly in the background
+	//
+	// this must be done after dbg.reset() because the reset process may mutate fields in the
+	// cartridge which are then accessed during the disassembly. whether that would cause a race
+	// depends on the size of the cartridge. placing it after the the reset avoids the possibility
+	// altogether
+	dbg.Disasm.FromMemory(true)
 
 	// run preview emulation
 	err = dbg.preview.Run(cartload)
