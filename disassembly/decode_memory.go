@@ -20,9 +20,9 @@ import (
 	"github.com/jetsetilly/gopher2600/hardware/memory/memorymap"
 )
 
-// disasmMemory is a simplified memory model that allows the emulated CPU to
+// decodeMemory is a simplified memory model that allows the emulated CPU to
 // read cartridge memory without touching the actual cartridge.
-type disasmMemory struct {
+type decodeMemory struct {
 	// the bank which the cartridge starts on
 	startingBank int
 
@@ -37,8 +37,8 @@ type disasmMemory struct {
 	cartridgeBits uint16
 }
 
-func newDisasmMemory(startingBank int, copiedBanks []banking.Content, cartridgeBits uint16) *disasmMemory {
-	dismem := &disasmMemory{
+func newDecodeMemory(startingBank int, copiedBanks []banking.Content, cartridgeBits uint16) *decodeMemory {
+	dismem := &decodeMemory{
 		startingBank:  startingBank,
 		currentBank:   startingBank,
 		banks:         copiedBanks,
@@ -47,7 +47,7 @@ func newDisasmMemory(startingBank int, copiedBanks []banking.Content, cartridgeB
 	return dismem
 }
 
-func (dismem *disasmMemory) Read(address uint16) (uint8, error) {
+func (dismem *decodeMemory) Read(address uint16) (uint8, error) {
 	// map address
 	address, area := memorymap.MapAddress(address, true)
 	if area == memorymap.Cartridge {
@@ -62,6 +62,6 @@ func (dismem *disasmMemory) Read(address uint16) (uint8, error) {
 	return 0, nil
 }
 
-func (dismem *disasmMemory) Write(address uint16, data uint8) error {
+func (dismem *decodeMemory) Write(address uint16, data uint8) error {
 	return nil
 }

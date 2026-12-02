@@ -19,12 +19,12 @@ import (
 	"fmt"
 
 	"github.com/jetsetilly/gopher2600/disassembly/symbols"
+	"github.com/jetsetilly/gopher2600/hardware"
 	"github.com/jetsetilly/gopher2600/hardware/cpu"
 	"github.com/jetsetilly/gopher2600/hardware/cpu/execution"
 	"github.com/jetsetilly/gopher2600/hardware/cpu/instructions"
 	"github.com/jetsetilly/gopher2600/hardware/memory/cartridge/mapper/banking"
 	"github.com/jetsetilly/gopher2600/hardware/memory/memorymap"
-	"github.com/jetsetilly/gopher2600/hardware/television/coords"
 	"github.com/jetsetilly/gopher2600/logger"
 )
 
@@ -36,7 +36,7 @@ type decode struct {
 	sym *symbols.Symbols
 
 	mc            *cpu.CPU
-	mem           *disasmMemory
+	mem           *decodeMemory
 	disasmEntries DisasmEntries
 
 	formatResult func(bank banking.Information, result execution.Result, level EntryLevel) *Entry
@@ -45,35 +45,32 @@ type decode struct {
 	cartridgeBits uint16
 }
 
-func (dec decode) GetCoords() coords.TelevisionCoords {
-	return coords.TelevisionCoords{}
-}
+// the decodeFormatter wraps a call to formatResult() with something a little more convenient (not
+// needing access to a disassembler type or a television)
+type decodeFormatter func(bank banking.Information, result execution.Result, level EntryLevel) *Entry
 
-func newDecode(dsm *Disassembly) (*decode, error) {
-	startingBank := dsm.vcs.Mem.Cart.GetBank(cpu.Reset).Number
+func newDecode(vcs *hardware.VCS, sym *symbols.Symbols, formatResult decodeFormatter) (*decode, error) {
+	startingBank := vcs.Mem.Cart.GetBank(cpu.Reset).Number
 
-	copiedBanks, err := dsm.vcs.Mem.Cart.CopyBanks()
+	copiedBanks, err := vcs.Mem.Cart.CopyBanks()
 	if err != nil {
 		return nil, err
 	}
 
 	dec := decode{
-		sym:           &dsm.Sym,
-		cartridgeBits: dsm.vcs.Mem.Cart.CartridgeBits(),
+		sym:           sym,
+		cartridgeBits: vcs.Mem.Cart.CartridgeBits(),
+		formatResult:  formatResult,
 	}
 
-	dec.formatResult = func(bank banking.Information, result execution.Result, level EntryLevel) *Entry {
-		return formatResult(dsm, dec, bank, result, level)
-	}
-
-	dec.mem = newDisasmMemory(startingBank, copiedBanks, dec.cartridgeBits)
+	dec.mem = newDecodeMemory(startingBank, copiedBanks, dec.cartridgeBits)
 	if dec.mem == nil {
 		return nil, fmt.Errorf("could not create memory for decoding")
 	}
 	dec.mc = cpu.NewCPU(dec.mem)
 	dec.mc.NoFlowControl = true
 
-	dec.disasmEntries.Entries = make([][]*Entry, dsm.vcs.Mem.Cart.NumBanks())
+	dec.disasmEntries.Entries = make([][]*Entry, vcs.Mem.Cart.NumBanks())
 	for b := range dec.disasmEntries.Entries {
 		dec.disasmEntries.Entries[b] = make([]*Entry, int(dec.cartridgeBits)+1)
 	}

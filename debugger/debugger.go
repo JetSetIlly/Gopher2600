@@ -1035,7 +1035,7 @@ func (dbg *Debugger) reset(newCartridge bool) error {
 		dbg.traces.clear()
 	}
 
-	err = dbg.Disasm.Reset(true)
+	err = dbg.Disasm.Reset(*dbg.cartload, true)
 	if err != nil {
 		return err
 	}
@@ -1078,7 +1078,7 @@ func (dbg *Debugger) Notify(notice notifications.Notice, data ...string) error {
 		}
 
 		// (re)disassemble memory on TapeLoaded error signal
-		err = dbg.Disasm.FromMemory(true)
+		err = dbg.Disasm.Disassemble(*dbg.cartload, true)
 		if err != nil {
 			return err
 		}
@@ -1111,7 +1111,7 @@ func (dbg *Debugger) Notify(notice notifications.Notice, data ...string) error {
 		// !!TODO: it would be nice to see partial disassemblies of supercharger tapes
 		// during loading. not completely necessary I don't think, but it would be
 		// nice to have.
-		err = dbg.Disasm.FromMemory(true)
+		err = dbg.Disasm.Disassemble(*dbg.cartload, true)
 		if err != nil {
 			return err
 		}

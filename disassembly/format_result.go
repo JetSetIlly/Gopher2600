@@ -27,7 +27,7 @@ import (
 // formatResult it should only be called from the same goroutine as the main emulation. See
 // FormatResultAdHoc() or even the bare formatResult() if necessary
 func (dsm *Disassembly) formatResult(bank banking.Information, result execution.Result, level EntryLevel) *Entry {
-	return formatResult(dsm, dsm.vcs.TV, bank, result, level)
+	return formatResult(dsm, dsm.liveVCS.TV, bank, result, level)
 }
 
 // FormatResultAdHoc is like FormatResult but is intended to be used once and then discarded. The
@@ -41,10 +41,11 @@ type tv interface {
 	GetCoords() coords.TelevisionCoords
 }
 
-// formatResultQuick is a special case for the formatResult() function. useful for formatting
-// execution results with no real context
-func formatResultQuick(result execution.Result, level EntryLevel) *Entry {
-	return formatResult(nil, nil, banking.Information{NonCart: true}, result, level)
+// minimal implemention for the tv interface
+type tvStub struct{}
+
+func (tvStub) GetCoords() coords.TelevisionCoords {
+	return coords.TelevisionCoords{}
 }
 
 // formatResult creates an Entry for supplied result/bank. It will be assigned the specified

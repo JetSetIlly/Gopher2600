@@ -20,6 +20,7 @@ import (
 
 	"github.com/jetsetilly/gopher2600/hardware/cpu"
 	"github.com/jetsetilly/gopher2600/hardware/cpu/execution"
+	"github.com/jetsetilly/gopher2600/hardware/memory/cartridge/mapper/banking"
 )
 
 type quickDecode struct {
@@ -62,4 +63,10 @@ func (dec *quickDecode) decode(address uint16, data []uint8, origin uint16) (exe
 	dec.mc.PC.Load(address)
 	err = dec.mc.ExecuteInstruction(cpu.NilCycleCallback)
 	return dec.mc.LastResult, err
+}
+
+// formatResultQuick is a special case for the formatResult() function. useful for formatting
+// execution results with no real context
+func formatResultQuick(result execution.Result, level EntryLevel) *Entry {
+	return formatResult(nil, nil, banking.Information{NonCart: true}, result, level)
 }

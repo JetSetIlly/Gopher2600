@@ -36,10 +36,9 @@ import (
 type Disassembly struct {
 	Prefs *Preferences
 
-	// reference to running hardware. all access to VCS sub-systems to be done
-	// via this pointer. this facilitates the rewind system which would
-	// otherwise cause stale pointers to misleading information.
-	vcs *hardware.VCS
+	// reference to running hardware in the real emulation. distinct from the instance
+	// used for decoding
+	liveVCS *hardware.VCS
 
 	// symbols used to format disassembly output
 	Sym symbols.Symbols
@@ -70,7 +69,9 @@ type DisasmEntries struct {
 // itself. ie. the returned reference is safe to use after calls to
 // FromMemory() or FromCartridge().
 func NewDisassembly(vcs *hardware.VCS) (*Disassembly, *symbols.Symbols, error) {
-	dsm := &Disassembly{vcs: vcs}
+	dsm := &Disassembly{
+		liveVCS: vcs,
+	}
 
 	var err error
 
@@ -82,71 +83,57 @@ func NewDisassembly(vcs *hardware.VCS) (*Disassembly, *symbols.Symbols, error) {
 	return dsm, &dsm.Sym, nil
 }
 
-const disassemblyLabel = environment.Label("disassembly")
+// Reset disassembly. The disassembly will be recreated as though from new.
+func (dsm *Disassembly) Reset(cartload cartridgeloader.Loader, background bool) error {
+	dsm.crit.Lock()
+	dsm.disasmEntries.Sequential = dsm.disasmEntries.Sequential[:0]
+	dsm.crit.Unlock()
+	return dsm.Disassemble(cartload, background)
+}
 
 // FromCartridge initialises a new partial emulation and returns a disassembly
 // from the supplied cartridge filename. Useful for one-shot disassemblies,
 // like the gopher2600 "disasm" mode.
 func FromCartridge(cartload cartridgeloader.Loader) (*Disassembly, error) {
-	var err error
-
-	tv, err := television.NewTelevision("AUTO")
+	dsm, _, err := NewDisassembly(nil)
 	if err != nil {
 		return nil, fmt.Errorf("disassembly: %w", err)
 	}
 
+	dsm.Disassemble(cartload, false)
+
+	return dsm, nil
+}
+
+func (dsm *Disassembly) Disassemble(cartload cartridgeloader.Loader, background bool) error {
+	tv, err := television.NewTelevision("AUTO")
+	if err != nil {
+		return fmt.Errorf("disassembly: %w", err)
+	}
+
+	const disassemblyLabel = environment.Label("disassembly")
+
 	vcs, err := hardware.NewVCS(disassemblyLabel, tv, nil, nil)
 	if err != nil {
-		return nil, fmt.Errorf("disassembly: %w", err)
+		return fmt.Errorf("disassembly: %w", err)
 	}
 
 	err = vcs.AttachCartridge(cartload, nil)
 	if err != nil {
-		return nil, fmt.Errorf("disassembly: %w", err)
-	}
-
-	dsm, _, err := NewDisassembly(vcs)
-	if err != nil {
-		return nil, fmt.Errorf("disassembly: %w", err)
+		return fmt.Errorf("disassembly: %w", err)
 	}
 
 	// ignore errors caused by loading of symbols table - we always get a
 	// standard symbols table even in the event of an error
 	err = dsm.Sym.InitialiseFromCartridge(vcs.Mem.Cart)
 	if err != nil {
-		return nil, fmt.Errorf("disassembly: %w", err)
+		return fmt.Errorf("disassembly: %w", err)
 	}
 
-	// do disassembly
-	err = dsm.FromMemory(false)
-	if err != nil {
-		return nil, fmt.Errorf("disassembly: %w", err)
-	}
-
-	return dsm, nil
-}
-
-// Reset disassembly. The disassembly will be recreated as though from new.
-func (dsm *Disassembly) Reset(background bool) error {
-	dsm.crit.Lock()
-	dsm.disasmEntries.Sequential = dsm.disasmEntries.Sequential[:0]
-	dsm.crit.Unlock()
-	return dsm.FromMemory(background)
-}
-
-// FromMemory disassembles an existing instance of cartridge memory using a cpu with no flow
-// control. Unlike the FromCartridge() function this function requires an existing instance of
-// Disassembly.
-//
-// Disassembly will assume the cartridge is in the correct starting bank.
-//
-// Unlike FromCartridge() disassembly specific errors will only be logged and not returned as
-// errors.
-func (dsm *Disassembly) FromMemory(background bool) error {
 	// symbols first so that we always have a valid symbols instance
-	err := dsm.Sym.InitialiseFromCartridge(dsm.vcs.Mem.Cart)
+	err = dsm.Sym.InitialiseFromCartridge(vcs.Mem.Cart)
 	if err != nil {
-		return err
+		return fmt.Errorf("disassembly: %w", err)
 	}
 
 	// allocating memory is critical section
@@ -154,7 +141,7 @@ func (dsm *Disassembly) FromMemory(background bool) error {
 		dsm.crit.Lock()
 		defer dsm.crit.Unlock()
 
-		n := dsm.vcs.Mem.Cart.NumBanks()
+		n := vcs.Mem.Cart.NumBanks()
 
 		// the cartridge can return an empty array from CopyBanks(). this can happen when the
 		// cartridge has been ejected or if the cartridge does not have a static block of bank
@@ -166,7 +153,7 @@ func (dsm *Disassembly) FromMemory(background bool) error {
 			dsm.disasmEntries.Entries[0] = make([]*Entry, memorymap.MemtopCart-memorymap.OriginCart+1)
 		} else {
 			dsm.disasmEntries.Entries = make([][]*Entry, n)
-			l := int(dsm.vcs.Mem.Cart.CartridgeBits()) + 1
+			l := int(vcs.Mem.Cart.CartridgeBits()) + 1
 			for b := range dsm.disasmEntries.Entries {
 				dsm.disasmEntries.Entries[b] = make([]*Entry, l)
 			}
@@ -174,30 +161,34 @@ func (dsm *Disassembly) FromMemory(background bool) error {
 	}()
 
 	// exit early if cartridge memory self reports as being ejected
-	if dsm.vcs.Mem.Cart.IsEjected() {
+	if vcs.Mem.Cart.IsEjected() {
 		return nil
 	}
 
 	if background {
 		go func() {
-			err := dsm.fromMemory()
+			err := dsm.fromMemory(vcs)
 			if err != nil {
-				logger.Log(dsm.vcs.Env, "disassembly", err.Error())
+				logger.Log(dsm.liveVCS.Env, "disassembly", err.Error())
 			}
 		}()
 		return nil
 	}
 
-	err = dsm.fromMemory()
+	err = dsm.fromMemory(vcs)
 	if err != nil {
-		logger.Log(dsm.vcs.Env, "disassembly", err.Error())
+		return fmt.Errorf("disassembly: %w", err)
 	}
 
 	return nil
 }
 
-func (dsm *Disassembly) fromMemory() error {
-	dec, err := newDecode(dsm)
+func (dsm *Disassembly) fromMemory(vcs *hardware.VCS) error {
+	decodeFormatter := func(bank banking.Information, result execution.Result, level EntryLevel) *Entry {
+		return formatResult(dsm, tvStub{}, bank, result, level)
+	}
+
+	dec, err := newDecode(vcs, &dsm.Sym, decodeFormatter)
 	if err != nil {
 		return err
 	}
@@ -225,7 +216,7 @@ func (dsm *Disassembly) fromMemory() error {
 // also returns whether cartridge is currently working from another source
 // meaning that the disassembly entry might not be reliable.
 func (dsm *Disassembly) GetEntryByAddress(address uint16) *Entry {
-	bank := dsm.vcs.Mem.Cart.GetBank(address)
+	bank := dsm.liveVCS.Mem.Cart.GetBank(address)
 
 	if bank.NonCart {
 		// !!TODO: attempt to decode instructions not in cartridge
@@ -233,7 +224,7 @@ func (dsm *Disassembly) GetEntryByAddress(address uint16) *Entry {
 		return nil
 	}
 
-	return dsm.disasmEntries.Entries[bank.Number][address&dsm.vcs.Mem.Cart.CartridgeBits()]
+	return dsm.disasmEntries.Entries[bank.Number][address&dsm.liveVCS.Mem.Cart.CartridgeBits()]
 }
 
 // ExecutedEntry should be called after execution of a CPU instruction. In many
@@ -268,7 +259,7 @@ func (dsm *Disassembly) ExecutedEntry(bank banking.Information, result execution
 		return e
 	}
 
-	idx := result.Address & dsm.vcs.Mem.Cart.CartridgeBits()
+	idx := result.Address & dsm.liveVCS.Mem.Cart.CartridgeBits()
 	current := dsm.disasmEntries.Entries[bank.Number][idx]
 
 	if bank.ExecutingCoprocessor || current == nil || !current.Result.Final {
@@ -282,8 +273,8 @@ func (dsm *Disassembly) ExecutedEntry(bank banking.Information, result execution
 		// no guarantee that the bank for the next address will be the same as the
 		// current bank, so we have to call the GetBank() function.
 		if checkNextAddr && result.Final {
-			bank = dsm.vcs.Mem.Cart.GetBank(nextAddr)
-			idx := nextAddr & dsm.vcs.Mem.Cart.CartridgeBits()
+			bank = dsm.liveVCS.Mem.Cart.GetBank(nextAddr)
+			idx := nextAddr & dsm.liveVCS.Mem.Cart.CartridgeBits()
 			ne := dsm.disasmEntries.Entries[bank.Number][idx]
 			if ne == nil {
 				dsm.disasmEntries.Entries[bank.Number][idx] = dsm.formatResult(bank, execution.Result{
