@@ -200,9 +200,6 @@ func (sk *SaveKey) Update(data chipbus.ChangedRegister) bool {
 			sk.swcha = (data.Value & 0x0f) << 4
 		}
 
-		// push the savekey's current swcha value to the console
-		sk.bus.WriteSWCHx(sk.port, sk.swcha)
-
 	default:
 		return true
 	}
@@ -222,7 +219,7 @@ func (sk *SaveKey) recvBit(v bool) bool {
 	}
 	sk.BitsCt++
 
-	return sk.BitsCt == 8
+	return sk.BitsCt >= 8
 }
 
 // return the next bit in the current byte. end is true if all bits in the
@@ -304,6 +301,7 @@ func (sk *SaveKey) Step() {
 				sk.Ack = true
 			case writeSig:
 				logger.Log(sk.env, "savekey", "writing message")
+				sk.resetBits()
 				sk.State = SaveKeyAddressHi
 				sk.Dir = Writing
 				sk.Ack = true
