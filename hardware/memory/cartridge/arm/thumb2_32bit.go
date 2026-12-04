@@ -1821,6 +1821,27 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 
 				return nil
 			}
+		} else if op == 0b100 && op2 == 0b0000 {
+			// "4.6.139 SMLAL" of "Thumb-2 Supplement"
+			RdLo := (opcode & 0xf000) >> 12
+			RdHi := Rd
+
+			return func() *DisasmEntry {
+				if arm.decodeOnly {
+					return &DisasmEntry{
+						Is32bit:  true,
+						Operator: "SMLAL",
+						Operand:  fmt.Sprintf("R%d, R%d, R%d, R%d", RdLo, RdHi, Rn, Rm),
+					}
+				}
+
+				result := int64(int32(arm.state.registers[Rn])) * int64(int32(arm.state.registers[Rm]))
+				result += int64(uint64(arm.state.registers[RdHi])<<32 | uint64(arm.state.registers[RdLo]))
+				arm.state.registers[RdHi] = uint32(result >> 32)
+				arm.state.registers[RdLo] = uint32(result)
+
+				return nil
+			}
 		} else {
 			panic(fmt.Sprintf("unimplemented data processing instructions, non immediate (64bit multiplies) (%03b) (%04b)", op, op2))
 		}
