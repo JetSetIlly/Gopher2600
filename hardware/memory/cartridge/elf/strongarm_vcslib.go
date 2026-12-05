@@ -319,11 +319,15 @@ func vcsStartOverblank(mem *elfMemory) {
 func vcsEndOverblank(mem *elfMemory) {
 	switch mem.strongarm.running.state {
 	case 0:
+		if mem.yieldDataBus(uint16(0x00a9)) {
+			mem.strongarm.running.state++
+		}
+	case 1:
 		mem.setNextRomAddress(0x1fff)
 		if mem.injectRomByte(0x00) {
 			mem.strongarm.running.state++
 		}
-	case 1:
+	case 2:
 		if mem.yieldDataBus(uint16(0x00ac)) {
 			mem.setNextRomAddress(0x1000)
 			mem.endStrongArmFunction()
