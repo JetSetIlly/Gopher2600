@@ -666,19 +666,20 @@ func (ps *PlayerSprite) setNUSIZ(value uint8) {
 
 	if ps.futureStart.IsActive() {
 		if ps.SizeAndCopies == 0x05 || ps.SizeAndCopies == 0x07 {
-			delay = 0
+			delay = 1
 		} else if ps.futureStart.Remaining() == 0 {
 			delay = 1
-		} else if ps.futureStart.Remaining() >= 2 &&
+		} else if ps.futureStart.Remaining() == 1 {
+			delay = 2
+		} else if ps.futureStart.Remaining() >= 3 &&
 			ps.SizeAndCopies != value && ps.SizeAndCopies != 0x00 &&
 			(value == 0x05 || value == 0x07) {
-			// this branch applies when a sprite is changing from a single
-			// width sprite to a double/quadruple width sprite. in that
-			// instance we drop the drawing event if it has only recently
-			// started
+			// this branch applies when a sprite is changing from a single width sprite to a
+			// double/quadruple width sprite. in that instance we drop the drawing event if it has
+			// only recently started
 			//
-			// I'm not convinced by this branch at all but the rule was
-			// discovered through observation and balancing of the test roms:
+			// I'm not convinced by this branch at all but the rule was discovered through
+			// observation and balancing of the test roms:
 			//
 			//  o player_switching.bin
 			//	o testSize2Copies_A.bin
@@ -690,9 +691,9 @@ func (ps *PlayerSprite) setNUSIZ(value uint8) {
 	} else if ps.ScanCounter.IsLatching() || ps.ScanCounter.IsActive() {
 		if (ps.SizeAndCopies == 0x05 || ps.SizeAndCopies == 0x07) && (value == 0x05 || value == 0x07) {
 			// minimal delay if future/current NUSIZ is double/quadruple width
-			delay = 0
-		} else {
 			delay = 1
+		} else {
+			delay = 2
 		}
 	}
 

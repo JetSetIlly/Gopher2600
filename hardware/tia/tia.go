@@ -521,7 +521,7 @@ func (tia *TIA) Step(reg chipbus.ChangedRegister, ct int) {
 		if update {
 			// early sprite variations. there is another call later on which
 			// also affects the sprite objects
-			update = tia.Video.UpdateSpriteVariationsEarly(reg)
+			update = tia.Video.UpdateSpriteSizing(reg)
 
 			if update {
 				// update color registers
@@ -776,7 +776,7 @@ func (tia *TIA) QuickStep(ct int) {
 func (tia *TIA) AfterPoke(reg chipbus.ChangedRegister) {
 	_ = tia.Update(reg)
 	_ = tia.Video.UpdateSpritePositioning(reg)
-	_ = tia.Video.UpdateSpriteVariationsEarly(reg)
+	_ = tia.Video.UpdateSpriteSizing(reg)
 	_ = tia.Video.UpdateColor(reg)
 	_ = tia.Video.UpdatePlayfieldAndBackgroundColor(reg)
 	_ = tia.Video.UpdatePlayfield(reg)
