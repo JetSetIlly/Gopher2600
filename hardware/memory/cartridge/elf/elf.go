@@ -338,6 +338,11 @@ func (cart *Elf) resetAddress() {
 func (cart *Elf) Access(addr uint16, _ bool) (uint8, uint8, error) {
 	if cart.mem.stream.active {
 		if !cart.mem.stream.drain {
+			// in the AccessPassive() function we check the remaining number of cycles to test
+			// whether the ARM seems to be running too slowly. we don't do that here and simply
+			// reset the cycle count to zero. this effectively solves a problem caused, I think, by
+			// vcsEndOverblank(). it's not an ideal solution but it works for now
+			cart.mem.cycles = 0
 			if !cart.runARM(addr) {
 				return 0, 0, nil
 			}
