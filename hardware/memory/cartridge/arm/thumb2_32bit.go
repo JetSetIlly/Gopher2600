@@ -3824,7 +3824,7 @@ func (arm *ARM) decode32bitThumb2LoadStoreMultiple(opcode uint16) decodeFunction
 
 						// read register if indicated by regList
 						if regList&m != 0 {
-							if i == int(Rn) {
+							if i == int(Rn) && w {
 								panic("LDMIA writeback register is being loaded")
 							}
 							arm.state.registers[i] = arm.read32bit(addr, true)
@@ -3836,6 +3836,7 @@ func (arm *ARM) decode32bitThumb2LoadStoreMultiple(opcode uint16) decodeFunction
 					if regList&0x8000 == 0x8000 {
 						arm.state.registers[rPC] = arm.read32bit(addr, true)
 					}
+
 					return nil
 				}
 			}
@@ -3862,6 +3863,10 @@ func (arm *ARM) decode32bitThumb2LoadStoreMultiple(opcode uint16) decodeFunction
 				c := uint32(bits.OnesCount16(regList) * 4)
 				addr := arm.state.registers[Rn]
 
+				// in very rare cases, the original value in Rn is used. we note the current Rn
+				// value before changing it in the 'if w' block below
+				originalRn := arm.state.registers[Rn]
+
 				// update register if W bit is set
 				if w {
 					arm.state.registers[Rn] += c
@@ -3873,15 +3878,20 @@ func (arm *ARM) decode32bitThumb2LoadStoreMultiple(opcode uint16) decodeFunction
 
 					// write register if indicated by regList
 					if regList&m != 0 {
-						if i == int(Rn) {
-							panic("STMIA writeback register is being stored")
+						if i == int(Rn) && w {
+							if i == bits.TrailingZeros16(regList) {
+								arm.write32bit(addr, originalRn, true)
+							} else {
+								panic("STMIA writeback register is being stored")
+							}
+						} else {
+							// there is a branch in the pseudocode that applies to T1
+							// encoding only. ommitted here
+							arm.write32bit(addr, arm.state.registers[i], true)
 						}
-
-						// there is a branch in the pseudocode that applies to T1
-						// encoding only. ommitted here
-						arm.write32bit(addr, arm.state.registers[i], true)
-						addr += 4
 					}
+
+					addr += 4
 				}
 
 				return nil
@@ -3890,6 +3900,7 @@ func (arm *ARM) decode32bitThumb2LoadStoreMultiple(opcode uint16) decodeFunction
 	case 0b10:
 		if l {
 			// "4.6.41 LDMDB / LDMEA" of "Thumb-2 Supplement"
+			// T1 encoding
 
 			regList := opcode & 0xdfff
 			var writebackSign rune
@@ -3922,7 +3933,7 @@ func (arm *ARM) decode32bitThumb2LoadStoreMultiple(opcode uint16) decodeFunction
 
 					// read register if indicated by regList
 					if regList&m != 0 {
-						if i == int(Rn) {
+						if i == int(Rn) && w {
 							panic("LDMDB writeback register is being loaded")
 						}
 						arm.state.registers[i] = arm.read32bit(addr, true)
@@ -3934,6 +3945,7 @@ func (arm *ARM) decode32bitThumb2LoadStoreMultiple(opcode uint16) decodeFunction
 				if regList&0x8000 == 0x8000 {
 					arm.state.registers[rPC] = arm.read32bit(addr, true)
 				}
+
 				return nil
 			}
 
@@ -3974,6 +3986,7 @@ func (arm *ARM) decode32bitThumb2LoadStoreMultiple(opcode uint16) decodeFunction
 				}
 			default:
 				// "4.6.160 STMDB / STMFD" of "Thumb-2 Supplement"
+				// T1 encoding
 
 				regList := opcode & 0x5fff
 				var writebackSign rune
@@ -3994,6 +4007,10 @@ func (arm *ARM) decode32bitThumb2LoadStoreMultiple(opcode uint16) decodeFunction
 					c := (uint32(bits.OnesCount16(regList))) * 4
 					addr := arm.state.registers[Rn] - c
 
+					// in very rare cases, the original value in Rn is used. we note the current Rn
+					// value before changing it in the 'if w' block below
+					originalRn := arm.state.registers[Rn]
+
 					// update register if W bit is set
 					if w {
 						arm.state.registers[Rn] -= c
@@ -4006,13 +4023,20 @@ func (arm *ARM) decode32bitThumb2LoadStoreMultiple(opcode uint16) decodeFunction
 
 						// write register if indicated by regList
 						if regList&m != 0 {
-							if i == int(Rn) {
-								panic("STMDB writeback register is being stored")
+							if i == int(Rn) && w {
+								if i == bits.TrailingZeros16(regList) {
+									arm.write32bit(addr, originalRn, true)
+								} else {
+									panic("STMDB writeback register is being stored")
+								}
+							} else {
+								arm.write32bit(addr, arm.state.registers[i], true)
 							}
-							arm.write32bit(addr, arm.state.registers[i], true)
-							addr += 4
 						}
+
+						addr += 4
 					}
+
 					return nil
 				}
 			}
