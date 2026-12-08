@@ -694,11 +694,6 @@ func (scr *screen) copyPixelsPlaymode() {
 		return
 	}
 
-	// check if emulation is running slowly. if it is then we disable some
-	// rendering options that would be confusing because of the slow running
-	fps, hz := scr.img.dbg.VCS().TV.GetActualFPS()
-	tooSlow := fps < hz*0.95
-
 	// let the emulator thread know it's okay to continue as soon as possible
 	select {
 	case <-scr.emuWait:
@@ -714,7 +709,7 @@ func (scr *screen) copyPixelsPlaymode() {
 
 	// show pause frames
 	if scr.img.dbg.State() == govern.Paused {
-		if !tooSlow && scr.crit.queueRecovery == 0 && scr.img.prefs.activePause.Get().(bool) {
+		if scr.crit.queueRecovery == 0 && scr.img.prefs.activePause.Get().(bool) {
 			if scr.crit.pauseFrame {
 				scr.generatePresentationPixels(scr.crit.prevRenderIdx[0])
 				scr.crit.pauseFrame = false
@@ -755,7 +750,7 @@ func (scr *screen) copyPixelsPlaymode() {
 			// for television that have a similar refresh rates to the monitor we choose the the
 			// frame previous to the frame shown on the last render. this helps to smooth out
 			// graphical glitches caused by flicker kernels
-			if !tooSlow && !scr.monitorSync.Load() {
+			if !scr.monitorSync.Load() {
 				scr.crit.renderIdx = scr.crit.prevRenderIdx[1]
 			} else {
 				scr.crit.renderIdx = scr.crit.prevRenderIdx[0]
