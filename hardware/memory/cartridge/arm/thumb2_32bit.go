@@ -1676,6 +1676,28 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						arm.state.registers[Rd] = r
 						return nil
 					}
+				case 0b010:
+					// "4.6.110 RBIT" of "Thumb-2 Supplement"
+
+					// "<Rm> Specifies the register that contains the operand. Its number must be encoded
+					// twice in encoding T1, in both the Rm and Rm2 fields"
+					//
+					// the Rm2 field is the same as the Rn field we've already extracted
+					if Rm != Rn {
+						panic("Rm and Rm2 bits in RBIT instruction do not match")
+					}
+
+					return func() *DisasmEntry {
+						if arm.decodeOnly {
+							return &DisasmEntry{
+								Is32bit:  true,
+								Operator: "RBIT",
+								Operand:  fmt.Sprintf("R%d, R%d", Rd, Rm),
+							}
+						}
+						arm.state.registers[Rd] = bits.Reverse32(arm.state.registers[Rm])
+						return nil
+					}
 				}
 			}
 			panic(fmt.Sprintf("unimplemented three-register data processing instruction (op=%03b) (op2=%03b)", op, op2))
