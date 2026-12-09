@@ -2451,7 +2451,7 @@ func (arm *ARM) decode32bitThumb2DataProcessing(opcode uint16) decodeFunction {
 		case 0b0:
 			switch op2 {
 			case 0b00:
-				// "4.6.3 ADD (immediate) " of "Thumb-2 Supplement"
+				// "4.6.3 ADD (immediate)" of "Thumb-2 Supplement"
 				// T4 encoding (wide addition)
 				return func() *DisasmEntry {
 					if arm.decodeOnly {
@@ -2462,9 +2462,51 @@ func (arm *ARM) decode32bitThumb2DataProcessing(opcode uint16) decodeFunction {
 						}
 					}
 
+					// special cases for Rn register values
+					switch Rn {
+					case rPC:
+						// equivalent to ADR (T3 encoding). the notes aren't actually clear it is
+						// the T2 encoding, but we'll assume that because this is the ADDW
+						// instruction, the addition encoding of ADR is referenced
+						base := AlignTo32bits(arm.state.registers[rPC])
+						arm.state.registers[Rd] = base + imm32
+
+					case rSP:
+						// the notes in the "Thumb-2 Supplement" say that the SP should be treated
+						// as the equivalent to the "ADD (SP plus immediate)" instruction. I'm not
+						// sure why because the end result is the same as for any other non-PC
+						// register. but we acknowledge the note and fallthough
+						fallthrough
+
+					default:
+						result, _, _ := AddWithCarry(arm.state.registers[Rn], imm32, 0)
+						arm.state.registers[Rd] = result
+					}
+
 					// T4 encoding does NOT set flags
-					result, _, _ := AddWithCarry(arm.state.registers[Rn], imm32, 0)
-					arm.state.registers[Rd] = result
+
+					return nil
+				}
+
+			case 0b10:
+				// "4.6.7 ADR" of "Thumb-2 Supplement"
+				// T2 encoding (before current instruction)
+				return func() *DisasmEntry {
+					if arm.decodeOnly {
+						return &DisasmEntry{
+							Is32bit:  true,
+							Operator: "ADR",
+							Operand:  fmt.Sprintf("R%d, PC-%d", Rd, imm32),
+
+							// alternate form permitted by "Thumb-2 Supplement"
+							// Operator: "SUB",
+							// Operand:  fmt.Sprintf("R%d, PC, %#%04x", Rd, imm32),
+						}
+					}
+
+					base := AlignTo32bits(arm.state.registers[rPC])
+					arm.state.registers[Rd] = base - imm32
+
 					return nil
 				}
 
@@ -2473,6 +2515,24 @@ func (arm *ARM) decode32bitThumb2DataProcessing(opcode uint16) decodeFunction {
 			}
 		case 0b1:
 			switch op2 {
+			case 0b00:
+				// "4.6.7 ADR" of "Thumb-2 Supplement"
+				// T3 encoding (after current instruction)
+				return func() *DisasmEntry {
+					if arm.decodeOnly {
+						return &DisasmEntry{
+							Is32bit:  true,
+							Operator: "ADR",
+							Operand:  fmt.Sprintf("R%d, PC+%d", Rd, imm32),
+						}
+					}
+
+					base := AlignTo32bits(arm.state.registers[rPC])
+					arm.state.registers[Rd] = base + imm32
+
+					return nil
+				}
+
 			case 0b10:
 				// "4.6.176 SUB (immediate)" of "Thumb-2 Supplement"
 				// T4 encoding (immediate)
@@ -2485,9 +2545,29 @@ func (arm *ARM) decode32bitThumb2DataProcessing(opcode uint16) decodeFunction {
 						}
 					}
 
+					// special cases for Rn register values
+					switch Rn {
+					case rPC:
+						// equivalent to ADR (T2 encoding). the notes aren't actually clear it is
+						// the T2 encoding, but we'll assume that because this is the SUBW
+						// instruction, the subtraction encoding of ADR is referenced
+						base := AlignTo32bits(arm.state.registers[rPC])
+						arm.state.registers[Rd] = base - imm32
+
+					case rSP:
+						// the notes in the "Thumb-2 Supplement" say that the SP should be treated
+						// as the equivalent to the "ADD (SP minus immediate)" instruction. I'm not
+						// sure why because the end result is the same as for any other non-PC
+						// register. but we acknowledge the note and fallthough
+						fallthrough
+
+					default:
+						result, _, _ := AddWithCarry(arm.state.registers[Rn], ^imm32, 1)
+						arm.state.registers[Rd] = result
+					}
+
 					// T4 encoding does NOT set flags
-					result, _, _ := AddWithCarry(arm.state.registers[Rn], ^imm32, 1)
-					arm.state.registers[Rd] = result
+
 					return nil
 				}
 			default:
