@@ -4087,9 +4087,8 @@ func (arm *ARM) decode32bitThumb2LoadStoreMultiple(opcode uint16) decodeFunction
 							// encoding only. ommitted here
 							arm.write32bit(addr, arm.state.registers[i], true)
 						}
+						addr += 4
 					}
-
-					addr += 4
 				}
 
 				return nil
@@ -4230,9 +4229,8 @@ func (arm *ARM) decode32bitThumb2LoadStoreMultiple(opcode uint16) decodeFunction
 							} else {
 								arm.write32bit(addr, arm.state.registers[i], true)
 							}
+							addr += 4
 						}
-
-						addr += 4
 					}
 
 					return nil
