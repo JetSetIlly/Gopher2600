@@ -144,6 +144,8 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 
 					// perform shift (with sign extension)
 					shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
+				case 0b11:
+					panic("unimplemented RRX/ROR for  TST/AND instruction")
 				default:
 					panic("impossible shift for TST/AND instruction")
 				}
@@ -243,6 +245,8 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						arm.state.status.setCarry(carry)
 						// overflow unchanged
 					}
+				case 0b11:
+					panic("unimplemented RRX/ROR for BIC instruction")
 				default:
 					panic("impossible shift for BIC instruction")
 				}
@@ -489,6 +493,8 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 
 						// perform shift (with sign extension)
 						result = arm.state.registers[Rn] | uint32(int32(arm.state.registers[Rm])>>imm5)
+					case 0b11:
+						panic("unimplemented RRX/ROR for ORR instruction")
 					default:
 						panic("impossible shift for ORR instruction")
 					}
@@ -548,6 +554,8 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 
 						// perform shift (with sign extension)
 						result = uint32(int32(arm.state.registers[Rm]) >> imm5)
+					case 0b11:
+						panic("unimplemented RRX/ROR for MVN instruction")
 					default:
 						panic("impossible shift for MVN instruction")
 					}
@@ -630,6 +638,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					// perform shift (with sign extension)
 					result = arm.state.registers[Rn] ^ uint32(int32(arm.state.registers[Rm])>>imm5)
 				case 0b11:
+					// with RRX or ROR_C
 					if imm5 == 0b00000 {
 						result, carry = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
 					} else {
@@ -639,6 +648,8 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 							result, carry = ROR_C(arm.state.registers[Rm], uint32(imm5))
 						}
 					}
+				default:
+					panic("impossible shift for TEQ/EOR instruction")
 				}
 
 				// perform EOR or do nothing if this is just a TST
@@ -685,8 +696,10 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 
 						// perform shift (with sign extension)
 						shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
+					case 0b11:
+						panic("unimplemented RRX/ROR for CMN (register) instruction")
 					default:
-						panic("impossible shift for ADD (register) instruction")
+						panic("impossible shift for CMN (register) instruction")
 					}
 
 					// perform comparison and change stateus register
@@ -724,6 +737,8 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 
 						// perform shift (with sign extension)
 						shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
+					case 0b11:
+						panic("unimplemented RRX/ROR for ADD (register) instruction")
 					default:
 						panic("impossible shift for ADD (register) instruction")
 					}
@@ -766,6 +781,8 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					panic("unimplemented logical right shift for ADC (register) instruction")
 				case 0b10:
 					panic("unimplemented arithmetic right shift for ADC (register) instruction")
+				case 0b11:
+					panic("unimplemented RRX/ROR for ADC (register) instruction")
 				default:
 					panic("impossible shift for ADC (register) instruction")
 				}
@@ -818,6 +835,8 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					panic("unimplemented logical right shift for SBC (register) instruction")
 				case 0b10:
 					panic("unimplemented arithmetic right shift for SBC (register) instruction")
+				case 0b11:
+					panic("unimplemented RRX/ROR for SBC (register) instruction")
 				default:
 					panic("impossible shift for SBC (register) instruction")
 				}
@@ -862,6 +881,17 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					case 0b10:
 						// with arithmetic right shift
 						shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
+					case 0b11:
+						// with RRX or ROR_C
+						if imm5 == 0b00000 {
+							shifted, _ = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
+						} else {
+							if imm5 == 0 {
+								shifted = arm.state.registers[Rm]
+							} else {
+								shifted, _ = ROR_C(arm.state.registers[Rm], uint32(imm5))
+							}
+						}
 					default:
 						panic("impossible shift for CMP (register) instruction")
 					}
@@ -906,6 +936,8 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 
 						// perform shift (with sign extension)
 						shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
+					case 0b11:
+						panic("unimplemented RRX/ROR for SUB (register) instruction")
 					default:
 						panic("impossible shift for SUB (register) instruction")
 					}
@@ -953,6 +985,8 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 
 					// perform shift (with sign extension)
 					shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
+				case 0b11:
+					panic("unimplemented RRX/ROR for RSB (register) instruction")
 				default:
 					panic("impossible shift for RSB (register) instruction")
 				}
