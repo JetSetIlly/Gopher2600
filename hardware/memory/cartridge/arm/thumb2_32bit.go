@@ -538,21 +538,21 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					}
 
 					var carry bool
-					var result uint32
+					var shifted uint32
 
 					switch typ {
 					case 0b00:
 						// with logical left shift
 						m := uint32(0x01) << (31 - imm5)
 						carry = arm.state.registers[Rm]&m != 0
-						result = (arm.state.registers[Rm] << imm5)
+						shifted = (arm.state.registers[Rm] << imm5)
 					case 0b01:
 						// with logical right shift
 						if imm5 > 0 {
 							m := uint32(0x01) << (imm5 - 1)
 							carry = arm.state.registers[Rm]&m != 0
 						}
-						result = (arm.state.registers[Rm] >> imm5)
+						shifted = (arm.state.registers[Rm] >> imm5)
 					case 0b10:
 						// with arithmetic right shift
 
@@ -563,17 +563,17 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						}
 
 						// perform shift (with sign extension)
-						result = uint32(int32(arm.state.registers[Rm]) >> imm5)
+						shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
 					case 0b11:
 						// with RRX or ROR_C
 						if imm5 == 0b00000 {
-							result, carry = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
+							shifted, carry = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
 						} else {
 							if imm5 == 0 {
-								result = arm.state.registers[Rm]
+								shifted = arm.state.registers[Rm]
 								carry = arm.state.status.carry
 							} else {
-								result, carry = ROR_C(arm.state.registers[Rm], uint32(imm5))
+								shifted, carry = ROR_C(arm.state.registers[Rm], uint32(imm5))
 							}
 						}
 					default:
@@ -581,13 +581,13 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					}
 
 					// perform negation and store result
-					result = ^result
+					result := ^shifted
 					arm.state.registers[Rd] = result
 
 					// change status register
 					if setFlags {
 						arm.state.status.isNegative(result)
-						arm.state.status.isZero(result)
+						arm.state.status.isZero(shifted)
 						arm.state.status.setCarry(carry)
 						// overflow unchanged
 					}
@@ -597,7 +597,72 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 			} else {
 				// "4.6.90 ORN (register)" of "Thumb-2 Supplement"
 				// T1 encoding
-				panic("ORN (register)")
+				return func() *DisasmEntry {
+					if arm.decodeOnly {
+						return &DisasmEntry{
+							Is32bit:  true,
+							Operator: fmt.Sprintf("ORN%s", setFlagsMnemonic(setFlags)),
+							Operand:  fmt.Sprintf("R%d, R%d, R%d, %s", Rd, Rn, Rm, shiftTypeToMnemonic(typ)),
+						}
+					}
+
+					var carry bool
+					var shifted uint32
+
+					switch typ {
+					case 0b00:
+						// with logical left shift
+						m := uint32(0x01) << (31 - imm5)
+						carry = arm.state.registers[Rm]&m != 0
+						shifted = (arm.state.registers[Rm] << imm5)
+					case 0b01:
+						// with logical right shift
+						if imm5 > 0 {
+							m := uint32(0x01) << (imm5 - 1)
+							carry = arm.state.registers[Rm]&m != 0
+						}
+						shifted = (arm.state.registers[Rm] >> imm5)
+					case 0b10:
+						// with arithmetic right shift
+
+						// carry bit
+						if imm5 > 0 {
+							m := uint32(0x01) << (imm5 - 1)
+							carry = arm.state.registers[Rm]&m != 0
+						}
+
+						// perform shift (with sign extension)
+						shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
+					case 0b11:
+						// with RRX or ROR_C
+						if imm5 == 0b00000 {
+							shifted, carry = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
+						} else {
+							if imm5 == 0 {
+								shifted = arm.state.registers[Rm]
+								carry = arm.state.status.carry
+							} else {
+								shifted, carry = ROR_C(arm.state.registers[Rm], uint32(imm5))
+							}
+						}
+					default:
+						panic("impossible shift for MVN instruction")
+					}
+
+					// Rn NORed with shifted result
+					result := arm.state.registers[Rn] ^ shifted
+					arm.state.registers[Rd] = result
+
+					// change status register
+					if setFlags {
+						arm.state.status.isNegative(result)
+						arm.state.status.isZero(shifted)
+						arm.state.status.setCarry(carry)
+						// overflow unchanged
+					}
+
+					return nil
+				}
 			}
 
 		case 0b0100:
