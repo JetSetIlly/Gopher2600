@@ -18,7 +18,6 @@
 package arm
 
 import (
-	"encoding/binary"
 	"fmt"
 
 	"github.com/jetsetilly/gopher2600/hardware/memory/cartridge/arm/fpu"
@@ -1163,13 +1162,8 @@ func (arm *ARM) decodeThumb2FPURegisterLoadStore(opcode uint16) decodeFunction {
 
 			if sz {
 				// 64bit floats (T1 encoding)
-				if arm.byteOrder == binary.LittleEndian {
-					arm.write32bit(addr, arm.state.fpu.Registers[d], true)
-					arm.write32bit(addr+4, arm.state.fpu.Registers[d+1], true)
-				} else {
-					arm.write32bit(addr, arm.state.fpu.Registers[d+1], true)
-					arm.write32bit(addr+4, arm.state.fpu.Registers[d], true)
-				}
+				arm.write32bit(addr, arm.state.fpu.Registers[d], true)
+				arm.write32bit(addr+4, arm.state.fpu.Registers[d+1], true)
 			} else {
 				// 32bit floats (T1 encoding)
 				arm.write32bit(addr, arm.state.fpu.Registers[d], true)
@@ -1303,15 +1297,8 @@ func (arm *ARM) decodeThumb2FPURegisterLoadStore(opcode uint16) decodeFunction {
 
 			if sz {
 				// 64bit floats (T1 encoding)
-				word1 := arm.read32bit(addr, true)
-				word2 := arm.read32bit(addr+4, true)
-				if arm.byteOrder == binary.LittleEndian {
-					arm.state.fpu.Registers[d] = word1
-					arm.state.fpu.Registers[d+1] = word2
-				} else {
-					arm.state.fpu.Registers[d+1] = word1
-					arm.state.fpu.Registers[d] = word2
-				}
+				arm.state.fpu.Registers[d] = arm.read32bit(addr, true)
+				arm.state.fpu.Registers[d+1] = arm.read32bit(addr+4, true)
 			} else {
 				// 32bit floats (T2 encoding)
 				arm.state.fpu.Registers[d] = arm.read32bit(addr, true)
