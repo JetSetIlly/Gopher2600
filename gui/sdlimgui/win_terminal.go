@@ -130,7 +130,7 @@ func (win *winTerm) draw() {
 	defer imgui.PopFont()
 
 	height := imguiRemainingWinHeight() - win.inputLineHeight
-	if imgui.BeginChildV("scrollback", imgui.Vec2{X: 0, Y: height}, false, 0) {
+	if imgui.BeginChildV("##scrollback", imgui.Vec2{X: 0, Y: height}, false, 0) {
 		win.focusOnInput = win.focusOnInput || imgui.IsItemActive() || (imgui.IsWindowHovered() && imgui.IsMouseReleased(0))
 
 		imgui.ListClipperAll(len(win.output), func(i int) {
@@ -147,17 +147,17 @@ func (win *winTerm) draw() {
 
 	// context menu for scrollback area
 	if imgui.BeginPopupContextItem() {
-		imgui.Checkbox("Word wrap", &win.wrap)
+		imgui.Checkbox(lit("Word wrap"), &win.wrap)
 		imgui.Spacing()
 		imgui.Separator()
 		imgui.Spacing()
-		if imgui.Selectable("Clear terminal") {
+		if imgui.Selectable(lit("Clear terminal")) {
 			win.output = win.output[:0]
 		}
-		if imgui.Selectable("Copy to clipboard") {
+		if imgui.Selectable(lit("Copy to clipboard")) {
 			win.copyToClipboard()
 		}
-		if imgui.Selectable("Save output to file") {
+		if imgui.Selectable(lit("Save output to file")) {
 			win.saveOutput()
 		}
 		imgui.EndPopup()
@@ -204,7 +204,7 @@ func (win *winTerm) draw() {
 				imgui.Text(fmt.Sprintf("(%s)", win.prompt.CoProcYield.Type))
 				if win.prompt.CoProcYield.Error != nil {
 					win.img.imguiTooltip(func() {
-						imgui.Text("Coprocessor Yield")
+						imgui.Text(lit("Coprocessor Yield"))
 						imgui.Spacing()
 						imgui.Separator()
 						imgui.Spacing()
@@ -300,7 +300,7 @@ func (win *winTerm) saveOutput() {
 		win.output = append(win.output, terminalOutput{
 			style: terminal.StyleError,
 			cols:  win.img.cols,
-			text:  "could not save terminal output",
+			text:  lit("could not save terminal output"),
 		})
 		return
 	}
@@ -319,7 +319,7 @@ func (win *winTerm) saveOutput() {
 	win.output = append(win.output, terminalOutput{
 		style: terminal.StyleFeedback,
 		cols:  win.img.cols,
-		text:  fmt.Sprintf("terminal output saved to %s", fn),
+		text:  litf("terminal output saved to %s", fn),
 	})
 }
 
@@ -401,11 +401,12 @@ func (l terminalOutput) draw(wrap bool) {
 
 	// text wrap for window
 	if wrap {
-		imgui.PushTextWrapPosV(imgui.WindowWidth())
-		defer imgui.PopTextWrapPos()
+		for _, t := range wrapText(l.text, 2*int(imgui.ContentRegionAvail().X/imgui.FontSize())) {
+			imgui.Text(t)
+		}
+	} else {
+		imgui.Text(l.text)
 	}
-
-	imgui.Text(l.text)
 
 	imgui.PopStyleColor()
 }

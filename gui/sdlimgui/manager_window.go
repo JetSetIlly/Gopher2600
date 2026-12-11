@@ -90,7 +90,7 @@ type playmodeWin struct {
 }
 
 func (w playmodeWin) playmodeID(id string) string {
-	return fmt.Sprintf("%s##playmode", id)
+	return fmt.Sprintf("%s##playmode", lab(id))
 }
 
 func (w playmodeWin) playmodeIsOpen() bool {
@@ -126,7 +126,7 @@ type debuggerWin struct {
 }
 
 func (w debuggerWin) debuggerID(id string) string {
-	return fmt.Sprintf("%s##debugger", id)
+	return fmt.Sprintf("%s##debugger", lab(id))
 }
 
 func (w *debuggerWin) debuggerIsOpen() bool {

@@ -27,7 +27,6 @@ const winCartTapeID = "Cassette Tape"
 
 type winCartTape struct {
 	debuggerWin
-
 	img *SdlImgui
 }
 
@@ -35,7 +34,6 @@ func newWinCartTape(img *SdlImgui) (window, error) {
 	win := &winCartTape{
 		img: img,
 	}
-
 	return win, nil
 }
 
@@ -75,7 +73,7 @@ func (win *winCartTape) debuggerDraw() bool {
 
 func (win *winCartTape) draw(tape mapper.CartTapeState) {
 	// counter information
-	imguiLabel("Counter")
+	imguiLabel(lit("Counter"))
 	counter := fmt.Sprintf("%8d", tape.Counter)
 	if imguiDecimalInput("##counter", 8, &counter) {
 		win.img.dbg.PushFunction(func() {
@@ -118,7 +116,7 @@ func (win *winCartTape) draw(tape mapper.CartTapeState) {
 
 	// rewind button
 	imgui.SameLine()
-	if imgui.Button("Rewind") {
+	if imgui.Button(lit("Rewind")) {
 		win.img.dbg.PushFunction(func() {
 			win.img.dbg.VCS().Mem.Cart.GetTapeBus().Rewind()
 		})

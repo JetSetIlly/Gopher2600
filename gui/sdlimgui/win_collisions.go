@@ -172,7 +172,7 @@ func (win *winCollisions) draw() {
 
 	imgui.Spacing()
 
-	if imgui.Button("Clear Collisions") {
+	if imgui.Button(lit("Clear Collisions")) {
 		win.img.dbg.PushFunction(func() {
 			win.img.dbg.VCS().TIA.Video.Collisions.Clear()
 		})

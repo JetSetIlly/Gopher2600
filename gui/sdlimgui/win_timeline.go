@@ -113,7 +113,7 @@ func (win *winTimeline) id() string {
 	return winTimelineID
 }
 
-const timelinePopupID = "timelinePopupID"
+const timelinePopupID = "##timelinePopupID"
 
 func (win *winTimeline) debuggerDraw() bool {
 	// receive new thumbnail data and copy to texture
@@ -166,7 +166,7 @@ func (win *winTimeline) debuggerDraw() bool {
 
 		// popup menu
 		if imgui.BeginPopup(timelinePopupID) {
-			if imgui.Selectable(fmt.Sprintf("%c Save Timeline to CSV", fonts.Disk)) {
+			if imgui.Selectable(iconText(lit("Save Timeline to CSV"), fonts.Disk)) {
 				win.saveToCSV()
 			}
 			if win.isHovered {
@@ -174,7 +174,7 @@ func (win *winTimeline) debuggerDraw() bool {
 				imgui.Separator()
 				imgui.Spacing()
 
-				if imgui.Selectable(fmt.Sprintf("Set Comparison to Frame %d", win.hoverFrame)) {
+				if imgui.Selectable(litf("Set Comparison to Frame %d", win.hoverFrame)) {
 					win.img.dbg.PushFunction(func() {
 						win.img.term.pushCommand(fmt.Sprintf("COMPARISON %d", win.hoverFrame))
 					})
@@ -183,10 +183,10 @@ func (win *winTimeline) debuggerDraw() bool {
 				var label string
 				var command string
 				if win.img.cache.Rewind.Comparison.Locked {
-					label = "Unlock Comparison Frame"
+					label = lit("Unlock Comparison Frame")
 					command = "COMPARISON UNLOCK"
 				} else {
-					label = fmt.Sprintf("Lock Comparison Frame (at frame %d)",
+					label = litf("Lock Comparison Frame (at frame %d)",
 						win.img.cache.Rewind.Comparison.State.TV.GetCoords().Frame)
 					command = "COMPARISON LOCK"
 				}
@@ -227,33 +227,33 @@ func (win *winTimeline) drawToolbar() {
 
 	rewind := win.img.cache.Rewind
 	if rewind.Start == rewind.End && rewind.Start == 0 {
-		imgui.Text("No rewind history")
+		imgui.Text(lit("No rewind history"))
 		disabledControls = true
 	} else {
-		imgui.Text(fmt.Sprintf("Rewind between %d and %d", rewind.Start, rewind.End))
+		imgui.Text(litf("Rewind between %d and %d", rewind.Start, rewind.End))
 		imgui.SameLineV(0, 15)
-		imguiColorLabel(fmt.Sprintf("Comparing frame %d", win.img.cache.Rewind.Comparison.State.TV.GetCoords().Frame), win.img.cols.TimelineComparison)
+		imguiColorLabel(litf("Comparing frame %d", win.img.cache.Rewind.Comparison.State.TV.GetCoords().Frame), win.img.cols.TimelineComparison)
 
 		if win.isHovered || win.isScrubbingValid() {
 			imgui.SameLineV(0, 15)
-			imgui.Text(fmt.Sprintf("Frame %d", win.img.cache.Rewind.Timeline.FrameNum[win.hoverIdx]))
+			imgui.Text(litf("Frame %d", win.img.cache.Rewind.Timeline.FrameNum[win.hoverIdx]))
 
 			imgui.SameLineV(0, 15)
-			imguiColorLabel(fmt.Sprintf("%d Scanlines", win.img.cache.Rewind.Timeline.FrameInfo[win.hoverIdx].TotalScanlines), win.img.cols.TimelineScanlines)
+			imguiColorLabel(litf("%d Scanlines", win.img.cache.Rewind.Timeline.FrameInfo[win.hoverIdx].TotalScanlines), win.img.cols.TimelineScanlines)
 
 			imgui.SameLineV(0, 15)
 			if rewind.Timeline.FrameInfo[win.hoverIdx].FromVSYNC {
 				imguiColorLabel(fmt.Sprintf("%d+%d VSYNC", win.img.cache.Rewind.Timeline.FrameInfo[win.hoverIdx].VSYNCscanline, win.img.cache.Rewind.Timeline.FrameInfo[win.hoverIdx].VSYNCcount), win.img.cols.TimelineVSYNC)
 			} else {
-				imguiColorLabel("No VSYNC", win.img.cols.TimelineVSYNC)
+				imguiColorLabel(lit("No VSYNC"), win.img.cols.TimelineVSYNC)
 			}
 
 			imgui.SameLineV(0, 15)
-			imguiColorLabel(fmt.Sprintf("%.02f%% WSYNC", win.img.cache.Rewind.Timeline.Ratios[win.hoverIdx].WSYNC*100), win.img.cols.TimelineWSYNC)
+			imguiColorLabel(litf("%.02f%% WSYNC", win.img.cache.Rewind.Timeline.Ratios[win.hoverIdx].WSYNC*100), win.img.cols.TimelineWSYNC)
 
 			if win.img.cache.VCS.Mem.Cart.GetCoProcBus() != nil {
 				imgui.SameLineV(0, 15)
-				imguiColorLabel(fmt.Sprintf("%.02f%% Coproc", win.img.cache.Rewind.Timeline.Ratios[win.hoverIdx].CoProc*100), win.img.cols.TimelineCoProc)
+				imguiColorLabel(litf("%.02f%% Coproc", win.img.cache.Rewind.Timeline.Ratios[win.hoverIdx].CoProc*100), win.img.cols.TimelineCoProc)
 			}
 		}
 	}
@@ -269,7 +269,7 @@ func (win *winTimeline) drawToolbar() {
 				win.img.term.pushCommand("REWIND -1")
 			}
 		}
-		win.repeatButton("Backward", f)
+		win.repeatButton(lit("Backward"), f)
 	})
 	imgui.SameLine()
 	drawDisabled(disabledControls || currFrame >= rewind.End, func() {
@@ -279,7 +279,7 @@ func (win *winTimeline) drawToolbar() {
 				win.img.term.pushCommand("REWIND +1")
 			}
 		}
-		win.repeatButton("Forward", f)
+		win.repeatButton(lit("Forward"), f)
 	})
 }
 

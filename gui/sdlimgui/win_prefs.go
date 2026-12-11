@@ -88,58 +88,63 @@ func (win *winPrefs) draw() {
 	var setDefLabel = ""
 
 	// tab-bar to switch between different "areas" of the TIA
-	imgui.BeginTabBar("")
-	if imgui.BeginTabItem("VCS") {
+	imgui.BeginTabBar("##prefsTabBar")
+	if imgui.BeginTabItem(lab("VCS")) {
 		win.drawVCS()
 		imgui.EndTabItem()
 	}
 
-	if imgui.BeginTabItem("Television") {
+	if imgui.BeginTabItem(lab("Television")) {
 		win.drawTelevision()
 		imgui.EndTabItem()
 		setDef = func() {
 			specification.ColourGen.SetDefaults(false, win.img.cache.TV.GetFrameInfo().Spec.ID)
 			win.img.dbg.VCS().Env.Prefs.TV.SetDefaults()
 		}
-		setDefLabel = "Television"
+		setDefLabel = lit("Television")
 	}
 
 	if win.img.rnd.supportsCRT() {
-		if imgui.BeginTabItem("CRT") {
+		if imgui.BeginTabItem(lab("CRT")) {
 			win.drawCRT()
 			imgui.EndTabItem()
 			setDef = win.img.crt.SetDefaults
-			setDefLabel = "CRT"
+			setDefLabel = lit("CRT")
 		}
 	}
 
-	if imgui.BeginTabItem("Playmode") {
+	if imgui.BeginTabItem(lab("Playmode")) {
 		win.drawPlaymodeTab()
 		imgui.EndTabItem()
 	}
 
 	if win.img.mode.Load().(govern.Mode) == govern.ModeDebugger {
-		if imgui.BeginTabItem("Debugger") {
+		if imgui.BeginTabItem(lab("Debugger")) {
 			win.drawDebuggerTab()
 			imgui.EndTabItem()
 		}
 	}
 
-	if imgui.BeginTabItem("Rewind") {
+	if imgui.BeginTabItem(lab("Rewind")) {
 		win.drawRewindTab()
 		imgui.EndTabItem()
 		setDef = win.img.dbg.Rewind.Prefs.SetDefaults
-		setDefLabel = "Rewind"
+		setDefLabel = lit("Rewind")
 	}
 
-	if imgui.BeginTabItem("Cartridge") {
+	if imgui.BeginTabItem(lab("Cartridge")) {
 		win.drawCartridge()
 		imgui.EndTabItem()
-		setDefLabel = "ARM"
+		setDefLabel = lit("ARM")
 	}
 
-	if imgui.BeginTabItem("Fonts") {
+	if imgui.BeginTabItem(lab("Fonts")) {
 		win.drawFontsTab()
+		imgui.EndTabItem()
+	}
+
+	if imgui.BeginTabItem(lab("Locale")) {
+		win.drawLocaleTab()
 		imgui.EndTabItem()
 	}
 
@@ -151,7 +156,7 @@ func (win *winPrefs) draw() {
 	// draw "Set Defaults" button
 	if setDef != nil {
 		imgui.SameLine()
-		if win.setDefaultButton(fmt.Sprintf("Set %s Defaults", setDefLabel)) {
+		if win.setDefaultButton(litf("Set %s Defaults", setDefLabel)) {
 			// some preferences are sensitive to the goroutine SetDefaults() is
 			// called within
 			win.img.dbg.PushFunction(setDef)
@@ -161,24 +166,9 @@ func (win *winPrefs) draw() {
 
 func (win *winPrefs) drawDisplay() {
 	monitorSync := win.img.prefs.monitorSync.Get().(bool)
-	if imgui.Checkbox("Monitor Sync", &monitorSync) {
+	if imgui.Checkbox(lit("Monitor Sync"), &monitorSync) {
 		win.img.prefs.monitorSync.Set(monitorSync)
 	}
-
-	if monitorSync {
-		imgui.SameLineV(0, 5)
-		imgui.Text(string(fonts.MonitorSpeedWarning))
-		if win.img.plt.mode.RefreshRate >= 59 && win.img.plt.mode.RefreshRate <= 61 {
-			win.img.imguiTooltipSimple(fmt.Sprintf("Monitor is running at %dHz which is generally fine for\nwell behaved NTSC or PAL60 games. PAL or SECAM games\nwill run too fast", win.img.plt.mode.RefreshRate))
-		} else if win.img.plt.mode.RefreshRate >= 49 && win.img.plt.mode.RefreshRate <= 51 {
-			win.img.imguiTooltipSimple(fmt.Sprintf("Monitor is running at %dHz which is generally fine for\nwell behaved PAL or SECAM games. NTSC or PAL60 games\nwill run too slowly", win.img.plt.mode.RefreshRate))
-		} else if win.img.plt.mode.RefreshRate > 61 {
-			win.img.imguiTooltipSimple(fmt.Sprintf("Monitor is running at %dHz which is too fast for\nany well behaved game (NTSC, PAL, PAL60 or SECAM)", win.img.plt.mode.RefreshRate))
-		} else {
-			win.img.imguiTooltipSimple(fmt.Sprintf("Monitor is running at %dHz which is too slow for\nany well behaved game (NTSC, PAL, PAL60 or SECAM) ", win.img.plt.mode.RefreshRate))
-		}
-	}
-
 	imgui.Spacing()
 
 	var glSwapInterval string
@@ -198,25 +188,24 @@ func (win *winPrefs) drawDisplay() {
 		glSwapInterval = descAdaptive
 	}
 
-	if imgui.BeginCombo("Swap Interval", glSwapInterval) {
-		if imgui.Selectable(descImmediate) {
+	imguiComboBox(lit("Swap Interval"), lit(glSwapInterval), func() {
+		if imgui.Selectable(lit(descImmediate)) {
 			win.img.prefs.glSwapInterval.Set(syncImmediateUpdate)
 		}
-		if imgui.Selectable(descWithVerticalRetrace) {
+		if imgui.Selectable(lit(descWithVerticalRetrace)) {
 			win.img.prefs.glSwapInterval.Set(syncWithVerticalRetrace)
 		}
-		if imgui.Selectable(descAdaptive) {
+		if imgui.Selectable(lit(descAdaptive)) {
 			win.img.prefs.glSwapInterval.Set(syncAdaptive)
 		}
-		imgui.EndCombo()
-	}
+	})
 }
 
 func (win *winPrefs) drawPlaymodeTab() {
 	imgui.Spacing()
 
 	activePause := win.img.prefs.activePause.Get().(bool)
-	if imgui.Checkbox("Active Pause Screen", &activePause) {
+	if imgui.Checkbox(lit("Active Pause Screen"), &activePause) {
 		win.img.prefs.activePause.Set(activePause)
 	}
 	win.img.imguiTooltipSimple(`An 'active' pause screen is one that tries to present
@@ -224,66 +213,66 @@ a television image that is sympathetic to the display kernel
 of the ROM.`)
 
 	paddleOnMouseCapture := win.img.prefs.paddleOnMouseCapture.Get().(bool)
-	if imgui.Checkbox("Use Paddle On Mouse Capture", &paddleOnMouseCapture) {
+	if imgui.Checkbox(lit("Use Paddle On Mouse Capture"), &paddleOnMouseCapture) {
 		win.img.prefs.paddleOnMouseCapture.Set(paddleOnMouseCapture)
 	}
 	win.img.imguiTooltipSimple(`The left player be given a paddle automatically
 when the mouse is captured (with the right mouse button)`)
 
 	enableVideoHotkey := win.img.prefs.enableVideoHotkey.Get().(bool)
-	if imgui.Checkbox("Enable Video Recording Hotkey", &enableVideoHotkey) {
+	if imgui.Checkbox(lit("Enable Video Recording Hotkey"), &enableVideoHotkey) {
 		win.img.prefs.enableVideoHotkey.Set(enableVideoHotkey)
 	}
 	win.img.imguiTooltipSimple(`Toggle video recording with CTRL+V`)
 
 	imgui.Spacing()
-	if imgui.CollapsingHeader("Notifications") {
+	if imgui.CollapsingHeader(lab("Notifications")) {
 		controllerNotifications := win.img.prefs.controllerNotifcations.Get().(bool)
-		if imgui.Checkbox("Controller Changes", &controllerNotifications) {
+		if imgui.Checkbox(lit("Controller Changes"), &controllerNotifications) {
 			win.img.prefs.controllerNotifcations.Set(controllerNotifications)
 		}
 
 		plusromNotifications := win.img.prefs.plusromNotifications.Get().(bool)
-		if imgui.Checkbox("PlusROM Network Activity", &plusromNotifications) {
+		if imgui.Checkbox(lit("PlusROM Network Activity"), &plusromNotifications) {
 			win.img.prefs.plusromNotifications.Set(plusromNotifications)
 		}
 
 		superchargerNotifications := win.img.prefs.superchargerNotifications.Get().(bool)
-		if imgui.Checkbox("Supercharger Tape Motion", &superchargerNotifications) {
+		if imgui.Checkbox(lit("Supercharger Tape Motion"), &superchargerNotifications) {
 			win.img.prefs.superchargerNotifications.Set(superchargerNotifications)
 		}
 
 		audioMuteNotification := win.img.prefs.audioMuteNotification.Get().(bool)
-		if imgui.Checkbox("Audio Mute Indicator", &audioMuteNotification) {
+		if imgui.Checkbox(lit("Audio Mute Indicator"), &audioMuteNotification) {
 			win.img.prefs.audioMuteNotification.Set(audioMuteNotification)
 		}
 
 		visibility := float32(win.img.prefs.notificationVisibility.Get().(float64)) * 100
-		if imgui.SliderFloatV("Visibility", &visibility, 0.0, 100.0, "%.0f%%", imgui.SliderFlagsNone) {
+		if imgui.SliderFloatV(lit("Visibility"), &visibility, 0.0, 100.0, "%.0f%%", imgui.SliderFlagsNone) {
 			win.img.prefs.notificationVisibility.Set(visibility / 100)
 		}
 	}
 
 	imgui.Spacing()
-	if imgui.CollapsingHeader("FPS Overlay") {
+	if imgui.CollapsingHeader(lab("FPS Overlay")) {
 		frameQueueMeter := win.img.prefs.frameQueueMeterInOverlay.Get().(bool)
-		if imgui.Checkbox("Frame Queue Meter", &frameQueueMeter) {
+		if imgui.Checkbox(lit("Frame Queue Meter"), &frameQueueMeter) {
 			win.img.prefs.frameQueueMeterInOverlay.Set(frameQueueMeter)
 		}
 
 		audioQueueMeter := win.img.prefs.audioQueueMeterInOverlay.Get().(bool)
-		if imgui.Checkbox("Audio Queue Meter", &audioQueueMeter) {
+		if imgui.Checkbox(lit("Audio Queue Meter"), &audioQueueMeter) {
 			win.img.prefs.audioQueueMeterInOverlay.Set(audioQueueMeter)
 		}
 
 		memoryUsageInOverlay := win.img.prefs.memoryUsageInOverlay.Get().(bool)
-		if imgui.Checkbox("Memory Usage", &memoryUsageInOverlay) {
+		if imgui.Checkbox(lit("Memory Usage"), &memoryUsageInOverlay) {
 			win.img.prefs.memoryUsageInOverlay.Set(memoryUsageInOverlay)
 		}
 	}
 
 	imgui.Spacing()
-	if imgui.CollapsingHeader("Display") {
+	if imgui.CollapsingHeader(lab("Display")) {
 		imgui.Spacing()
 		win.drawDisplay()
 	}
@@ -293,12 +282,12 @@ func (win *winPrefs) drawDebuggerTab() {
 	imgui.Spacing()
 
 	audioMute := win.img.prefs.audioMuteDebugger.Get().(bool)
-	if imgui.Checkbox("Audio Muted (in debugger)", &audioMute) {
+	if imgui.Checkbox(lit("Audio Muted (in debugger)"), &audioMute) {
 		win.img.prefs.audioMuteDebugger.Set(audioMute)
 	}
 
 	termOnError := win.img.prefs.terminalOnError.Get().(bool)
-	if imgui.Checkbox("Open Terminal on Error", &termOnError) {
+	if imgui.Checkbox(lit("Open Terminal on Error"), &termOnError) {
 		err := win.img.prefs.terminalOnError.Set(termOnError)
 		if err != nil {
 			logger.Logf(logger.Allow, "sdlimgui", "could not set preference value: %v", err)
@@ -306,32 +295,32 @@ func (win *winPrefs) drawDebuggerTab() {
 	}
 
 	showTooltips := win.img.prefs.showTooltips.Get().(bool)
-	if imgui.Checkbox("Show Tooltips", &showTooltips) {
+	if imgui.Checkbox(lit("Show Tooltips"), &showTooltips) {
 		win.img.prefs.showTooltips.Set(showTooltips)
 	}
 
 	showTimelineThumbnail := win.img.prefs.showTimelineThumbnail.Get().(bool)
-	if imgui.Checkbox("Show Thumbnail in Timeline", &showTimelineThumbnail) {
+	if imgui.Checkbox(lit("Show Thumbnail in Timeline"), &showTimelineThumbnail) {
 		win.img.prefs.showTimelineThumbnail.Set(showTimelineThumbnail)
 	}
 
 	lightBackgroundDebugColor := win.img.prefs.lightBackgroundDebugColor.Get().(bool)
-	if imgui.Checkbox("Light Background for Debug Colours", &lightBackgroundDebugColor) {
+	if imgui.Checkbox(lit("Light Background for Debug Colours"), &lightBackgroundDebugColor) {
 		win.img.prefs.lightBackgroundDebugColor.Set(lightBackgroundDebugColor)
 	}
 
 	imgui.Spacing()
 
-	if imgui.CollapsingHeader("6507 Disassembly") {
+	if imgui.CollapsingHeader(lab("6507 Disassembly")) {
 		imgui.Spacing()
 
 		usesymbols := win.img.dbg.Disasm.Prefs.Symbols.Get().(bool)
-		if imgui.Checkbox("Use Symbols", &usesymbols) {
+		if imgui.Checkbox(lit("Use Symbols"), &usesymbols) {
 			win.img.dbg.Disasm.Prefs.Symbols.Set(usesymbols)
 		}
 
 		colorDisasm := win.img.prefs.disasmColour.Get().(bool)
-		if imgui.Checkbox("Listing in Colour", &colorDisasm) {
+		if imgui.Checkbox(lit("Listing in Colour"), &colorDisasm) {
 			win.img.prefs.disasmColour.Set(colorDisasm)
 		}
 	}
@@ -340,75 +329,74 @@ func (win *winPrefs) drawDebuggerTab() {
 func (win *winPrefs) drawRewindTab() {
 	imgui.Spacing()
 
+	win.img.imguiLongText("REWIND_CHANGE")
+	imgui.Spacing()
+
 	rewindMaxEntries := int32(win.img.dbg.Rewind.Prefs.MaxEntries.Get().(int))
-	if imgui.SliderIntV("Max Entries##maxentries", &rewindMaxEntries, 10, 500, fmt.Sprintf("%d", rewindMaxEntries), imgui.SliderFlagsNone) {
+	if imgui.SliderIntV(lit("Max Entries"), &rewindMaxEntries, 10, 500, fmt.Sprintf("%d", rewindMaxEntries), imgui.SliderFlagsNone) {
 		win.img.dbg.PushFunction(func() {
 			win.img.dbg.Rewind.Prefs.MaxEntries.Set(rewindMaxEntries)
 		})
 	}
 
 	imgui.Spacing()
-	imguiIndentText("Changing these values will cause the")
-	imguiIndentText("existing rewind history to be lost.")
-
 	imgui.Spacing()
+
+	win.img.imguiLongText("REWIND_HIGH_FREQ")
 	imgui.Spacing()
 
 	rewindFreq := int32(win.img.dbg.Rewind.Prefs.Freq.Get().(int))
-	if imgui.SliderIntV("Frequency##freq", &rewindFreq, 1, 5, fmt.Sprintf("%d", rewindFreq), imgui.SliderFlagsNone) {
+	if imgui.SliderIntV(lit("Frequency"), &rewindFreq, 1, 5, fmt.Sprintf("%d", rewindFreq), imgui.SliderFlagsNone) {
 		win.img.dbg.PushFunction(func() {
 			win.img.dbg.Rewind.Prefs.Freq.Set(rewindFreq)
 		})
 	}
 
-	imgui.Spacing()
-	imguiIndentText("Higher rewind frequencies may cause the")
-	imguiIndentText("rewind controls to feel sluggish.")
 }
 
 func (win *winPrefs) drawVCS() {
 	imgui.Spacing()
 
-	if imgui.CollapsingHeaderV("Randomisation", imgui.TreeNodeFlagsDefaultOpen) {
+	if imgui.CollapsingHeaderV(lab("Randomisation"), imgui.TreeNodeFlagsDefaultOpen) {
 		randState := win.img.dbg.VCS().Env.Prefs.RandomState.Get().(bool)
-		if imgui.Checkbox("Random State (on startup)", &randState) {
+		if imgui.Checkbox(lit("Random State (on startup)"), &randState) {
 			win.img.dbg.VCS().Env.Prefs.RandomState.Set(randState)
 		}
 
 		randPins := win.img.dbg.VCS().Env.Prefs.RandomPins.Get().(bool)
-		if imgui.Checkbox("Random Pins", &randPins) {
+		if imgui.Checkbox(lit("Random Pins"), &randPins) {
 			win.img.dbg.VCS().Env.Prefs.RandomPins.Set(randPins)
 		}
 	}
 
 	imgui.Spacing()
-	if imgui.CollapsingHeaderV("Audio", imgui.TreeNodeFlagsNone) {
+	if imgui.CollapsingHeaderV(lab("Audio"), imgui.TreeNodeFlagsNone) {
 		// enable options
 		imgui.AlignTextToFramePadding()
-		imgui.Text("Muted")
+		imgui.Text(lit("Muted"))
 		imgui.SameLineV(0, 15)
 
 		audioEnabledPlaymode := win.img.prefs.audioMutePlaymode.Get().(bool)
-		if imgui.Checkbox("Playmode", &audioEnabledPlaymode) {
+		if imgui.Checkbox(lit("Playmode"), &audioEnabledPlaymode) {
 			win.img.prefs.audioMutePlaymode.Set(audioEnabledPlaymode)
 		}
 
 		imgui.SameLineV(0, 15)
 		audioEnabledDebugger := win.img.prefs.audioMuteDebugger.Get().(bool)
-		if imgui.Checkbox("Debugger", &audioEnabledDebugger) {
+		if imgui.Checkbox(lit("Debugger"), &audioEnabledDebugger) {
 			win.img.prefs.audioMuteDebugger.Set(audioEnabledDebugger)
 		}
 
 		// stereo options
 		stereo := win.img.audio.Prefs.Stereo.Get().(bool)
-		if imgui.Checkbox("Stereo Sound", &stereo) {
+		if imgui.Checkbox(lit("Stereo Sound"), &stereo) {
 			win.img.audio.Prefs.Stereo.Set(stereo)
 		}
 
 		drawDisabled(!stereo, func() {
 			imgui.SameLineV(0, 15)
 			discrete := win.img.audio.Prefs.Discrete.Get().(bool)
-			if imgui.Checkbox("Discrete Channels", &discrete) {
+			if imgui.Checkbox(lit("Discrete Channels"), &discrete) {
 				win.img.audio.Prefs.Discrete.Set(discrete)
 			}
 
@@ -424,7 +412,7 @@ func (win *winPrefs) drawVCS() {
 			case 3:
 				seperationLabel = "Very Wide"
 			}
-			if imgui.SliderIntV("Separation", &separation, 1, 3, seperationLabel, 1.0) {
+			if imgui.SliderIntV(lit("Separation"), &separation, 1, 3, lit(seperationLabel), 1.0) {
 				win.img.audio.Prefs.Separation.Set(separation)
 			}
 		})
@@ -432,22 +420,22 @@ func (win *winPrefs) drawVCS() {
 	}
 
 	imgui.Spacing()
-	if imgui.CollapsingHeaderV("TIA Revision", imgui.TreeNodeFlagsNone) {
+	if imgui.CollapsingHeaderV(lab("TIA Revision"), imgui.TreeNodeFlagsNone) {
 		win.drawTIARev()
 	}
 
 	imgui.Spacing()
-	if imgui.CollapsingHeader("AtariVox") {
+	if imgui.CollapsingHeader(lab("AtariVox")) {
 		imgui.Spacing()
 		speakjet := win.img.dbg.VCS().Env.Prefs.AtariVox.SpeakJetEnabled.Get().(bool)
-		if imgui.Checkbox("SpeakJet Emulation", &speakjet) {
+		if imgui.Checkbox(lit("SpeakJet Emulation"), &speakjet) {
 			win.img.dbg.VCS().Env.Prefs.AtariVox.SpeakJetEnabled.Set(speakjet)
 			win.img.dbg.PushFunction(win.img.dbg.VCS().RIOT.Ports.RestartPeripherals)
 		}
 
 		drawDisabled(!speakjet, func() {
 			gain := float32(win.img.dbg.VCS().Env.Prefs.AtariVox.SpeakJetGain.Get().(float64))
-			if imgui.SliderFloatV("Volume Gain", &gain, 1.0, 5.0, "%.1f", imgui.SliderFlagsNone) {
+			if imgui.SliderFloatV(lit("Volume Gain"), &gain, 1.0, 5.0, "%.1f", imgui.SliderFlagsNone) {
 				win.img.dbg.VCS().Env.Prefs.AtariVox.SpeakJetGain.Set(gain)
 			}
 		})
@@ -456,14 +444,14 @@ func (win *winPrefs) drawVCS() {
 		drawDisabled(speakjet, func() {
 			imgui.Spacing()
 			festival = win.img.dbg.VCS().Env.Prefs.AtariVox.FestivalEnabled.Get().(bool)
-			if imgui.Checkbox("Use Festival Output", &festival) {
+			if imgui.Checkbox(lit("Use Festival Output"), &festival) {
 				win.img.dbg.VCS().Env.Prefs.AtariVox.FestivalEnabled.Set(festival)
 				win.img.dbg.PushFunction(win.img.dbg.VCS().RIOT.Ports.RestartPeripherals)
 			}
 
 			if festival {
 				imgui.Spacing()
-				imguiLabel("Festival Path")
+				imguiLabel(lit("Festival Path"))
 				binary := win.img.dbg.VCS().Env.Prefs.AtariVox.FestivalBinary.Get().(string)
 				if imgui.InputTextV("##festivalbinary", &binary, imgui.InputTextFlagsEnterReturnsTrue, nil) {
 					win.img.dbg.VCS().Env.Prefs.AtariVox.FestivalBinary.Set(binary)
@@ -487,20 +475,31 @@ func (win *winPrefs) drawVCS() {
 				imgui.Text(fmt.Sprintf(" %c", fonts.Warning))
 				imgui.PopStyleColor()
 				imgui.SameLine()
-				imgui.Text(`Emulation audio is currently muted. There will
-be no AtariVox output even though the engine is
-currently enabled.`)
+				win.img.imguiLongText("ATARIVOX_MUTE")
 			}
 		}
 
 		// subtitling
 		imgui.Spacing()
 		subtitles := win.img.dbg.VCS().Env.Prefs.AtariVox.SubtitlesEnabled.Get().(bool)
-		if imgui.Checkbox("Phonetic Subtitles", &subtitles) {
+		if imgui.Checkbox(lit("Phonetic Subtitles"), &subtitles) {
 			win.img.dbg.VCS().Env.Prefs.AtariVox.SubtitlesEnabled.Set(subtitles)
 			win.img.dbg.PushFunction(win.img.dbg.VCS().RIOT.Ports.RestartPeripherals)
 		}
 	}
+}
+
+func (win *winPrefs) drawLocaleTab() {
+	imgui.Spacing()
+
+	f := func(lang language) {
+		if imgui.RadioButton(string(lang), win.img.locale.language == lang) {
+			win.img.locale.set(lang)
+		}
+	}
+
+	f(localeEnglish)
+	f(localeCymru)
 }
 
 func (win *winPrefs) drawFontsTab() {
@@ -518,7 +517,7 @@ func (win *winPrefs) drawFontsTab() {
 
 	// gui font
 	guiSize := int32(win.img.prefs.guiFontSize.Get().(int))
-	if imgui.SliderIntV("##guiFontSizeSlider", &guiSize, minFontSize, maxFontSize, "%dpt", sliderFlags) {
+	if imgui.SliderIntV("##guiFontSize", &guiSize, minFontSize, maxFontSize, "%dpt", sliderFlags) {
 		win.img.prefs.guiFontSize.Set(guiSize)
 	}
 	if imgui.IsItemDeactivatedAfterEdit() {
@@ -527,7 +526,7 @@ func (win *winPrefs) drawFontsTab() {
 	imgui.SameLineV(0, 5)
 
 	guiSizeS := fmt.Sprintf("%d", guiSize)
-	if imguiDecimalInput("GUI Font Size##guiFontSize", 3, &guiSizeS) {
+	if imguiDecimalInput(lit("GUI Font Size"), 3, &guiSizeS) {
 		if sz, err := strconv.ParseInt(guiSizeS, 10, 32); err == nil {
 			if sz >= minFontSize && sz <= maxFontSize {
 				win.img.prefs.guiFontSize.Set(sz)
@@ -540,7 +539,7 @@ func (win *winPrefs) drawFontsTab() {
 
 	// terminal font
 	terminalSize := int32(win.img.prefs.terminalFontSize.Get().(int))
-	if imgui.SliderIntV("##terminalFontSizeSlider", &terminalSize, minFontSize, maxFontSize, "%dpt", sliderFlags) {
+	if imgui.SliderIntV("##terminalFontSize", &terminalSize, minFontSize, maxFontSize, "%dpt", sliderFlags) {
 		win.img.prefs.terminalFontSize.Set(terminalSize)
 	}
 	if imgui.IsItemDeactivatedAfterEdit() {
@@ -549,7 +548,7 @@ func (win *winPrefs) drawFontsTab() {
 	imgui.SameLineV(0, 5)
 
 	terminalSizeS := fmt.Sprintf("%d", terminalSize)
-	if imguiDecimalInput("Terminal Font Size##terminalFontSize", 3, &terminalSizeS) {
+	if imguiDecimalInput(lit("Terminal Font Size"), 3, &terminalSizeS) {
 		if sz, err := strconv.ParseInt(terminalSizeS, 10, 32); err == nil {
 			if sz >= minFontSize && sz <= maxFontSize {
 				win.img.prefs.terminalFontSize.Set(sz)
@@ -562,7 +561,7 @@ func (win *winPrefs) drawFontsTab() {
 
 	// code font
 	codeSize := int32(win.img.prefs.codeFontSize.Get().(int))
-	if imgui.SliderIntV("##codeFontSizeSlider", &codeSize, minFontSize, maxFontSize, "%dpt", sliderFlags) {
+	if imgui.SliderIntV("##codeFontSize", &codeSize, minFontSize, maxFontSize, "%dpt", sliderFlags) {
 		win.img.prefs.codeFontSize.Set(codeSize)
 	}
 	if imgui.IsItemDeactivatedAfterEdit() {
@@ -571,7 +570,7 @@ func (win *winPrefs) drawFontsTab() {
 	imgui.SameLineV(0, 5)
 
 	codeSizeS := fmt.Sprintf("%d", codeSize)
-	if imguiDecimalInput("Code Font Size##codeFontSize", 3, &codeSizeS) {
+	if imguiDecimalInput(lit("Code Font Size"), 3, &codeSizeS) {
 		if sz, err := strconv.ParseInt(codeSizeS, 10, 32); err == nil {
 			if sz >= minFontSize && sz <= maxFontSize {
 				win.img.prefs.codeFontSize.Set(sz)
@@ -584,7 +583,7 @@ func (win *winPrefs) drawFontsTab() {
 
 	// code line spacing
 	lineSpacing := int32(win.img.prefs.codeFontLineSpacing.Get().(int))
-	if imgui.SliderInt("Line spacing in ARM Code window", &lineSpacing, 0, 5) {
+	if imgui.SliderInt(lit("Line spacing in ARM Code window"), &lineSpacing, 0, 5) {
 		win.img.prefs.codeFontLineSpacing.Set(lineSpacing)
 	}
 
@@ -595,7 +594,7 @@ func (win *winPrefs) drawFontsTab() {
 }
 
 func (win *winPrefs) drawDiskButtons() {
-	if imgui.Button("Save All") {
+	if imgui.Button(lit("Save All")) {
 		err := win.img.prefs.save()
 		if err != nil {
 			logger.Logf(logger.Allow, "sdlimgui", "could not save (imgui debugger) preferences: %v", err)
@@ -655,7 +654,7 @@ func (win *winPrefs) drawDiskButtons() {
 	}
 
 	imgui.SameLine()
-	if imgui.Button("Restore All") {
+	if imgui.Button(lit("Restore All")) {
 		err := win.img.prefs.load()
 		if err != nil {
 			logger.Logf(logger.Allow, "sdlimgui", "could not restore (imgui debugger) preferences: %v", err)

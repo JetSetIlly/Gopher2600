@@ -86,10 +86,10 @@ func (win *winLog) draw() {
 	imgui.EndChild()
 
 	if imgui.BeginPopupContextItem() {
-		if imgui.Selectable("Clear log") {
+		if imgui.Selectable(lit("Clear log")) {
 			logger.Clear()
 		}
-		if imgui.Selectable("Copy to clipboard") {
+		if imgui.Selectable(lit("Copy to clipboard")) {
 			win.copyToClipboard()
 		}
 		imgui.EndPopup()

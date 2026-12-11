@@ -41,7 +41,7 @@ var MissileCopies = []string{
 var MissileSizes = []string{
 	"single width",
 	"double width",
-	"quadruple width",
+	"quad width",
 	"double-quad width",
 }
 

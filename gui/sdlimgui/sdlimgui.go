@@ -70,6 +70,9 @@ type SdlImgui struct {
 	// memory and other metrics for the system
 	metrics metric
 
+	// the selected language
+	locale locale
+
 	// resetFonts value will be reduced to 0 each GUI frame. at value 1 the
 	// fonts will be reset.
 	//
@@ -167,6 +170,9 @@ func NewSdlImgui(dbg *debugger.Debugger) (*SdlImgui, error) {
 	// key repeat speed. significant for backspace in InputText() widgets
 	imgui.CurrentIO().SetKeyRepeatDelay(0.2)
 	imgui.CurrentIO().SetKeyRepeatRate(0.02)
+
+	// set english locale as default
+	img.locale.set(localeEnglish)
 
 	// define colors
 	img.cols = newColors()

@@ -23,7 +23,7 @@ import (
 	"github.com/jetsetilly/imgui-go/v5"
 )
 
-const winCoProcRegistersID = "Registers"
+const winCoProcRegistersID = "Coprocessor Registers"
 const winCoProcRegistersMenu = "Registers"
 
 type winCoProcRegisters struct {
@@ -63,8 +63,7 @@ func (win *winCoProcRegisters) debuggerDraw() bool {
 
 	imgui.SetNextWindowPosV(imgui.Vec2{X: 942, Y: 97}, imgui.ConditionFirstUseEver, imgui.Vec2{X: 0, Y: 0})
 
-	title := fmt.Sprintf("%s %s", coproc.ProcessorID(), winCoProcRegistersID)
-	if imgui.BeginV(win.debuggerID(title), &win.debuggerOpen, imgui.WindowFlagsAlwaysAutoResize) {
+	if imgui.BeginV(win.debuggerID(winCoProcRegistersID), &win.debuggerOpen, imgui.WindowFlagsAlwaysAutoResize) {
 		win.draw()
 	}
 

@@ -439,7 +439,7 @@ func (img *SdlImgui) drawCoordinates(coords coords.TelevisionCoords, frame bool,
 	}
 
 	if frame {
-		imguiColorText("Frame", img.cols.CoordsTitle)
+		imguiColorText(lit("Frame"), img.cols.CoordsTitle)
 		imgui.SameLineV(0, 5)
 		imguiColorText(fmt.Sprintf("% 4d", coords.Frame), img.cols.CoordsValue)
 
@@ -448,7 +448,7 @@ func (img *SdlImgui) drawCoordinates(coords coords.TelevisionCoords, frame bool,
 		}
 	}
 
-	imguiColorText("Scanline", img.cols.CoordsTitle)
+	imguiColorText(lit("Scanline"), img.cols.CoordsTitle)
 	imgui.SameLineV(0, 5)
 	imguiColorText(fmt.Sprintf("% 4d", coords.Scanline), img.cols.CoordsValue)
 
@@ -456,11 +456,7 @@ func (img *SdlImgui) drawCoordinates(coords coords.TelevisionCoords, frame bool,
 		imgui.SameLineV(0, horizSep)
 	}
 
-	if horizontal {
-		imguiColorText("Clock", img.cols.CoordsTitle)
-	} else {
-		imguiColorText("Clock   ", img.cols.CoordsTitle)
-	}
+	imguiColorText(lit("Clock"), img.cols.CoordsTitle)
 	imgui.SameLineV(0, 5)
 	imguiColorText(fmt.Sprintf("% 4d", coords.Clock), img.cols.CoordsValue)
 
@@ -468,11 +464,7 @@ func (img *SdlImgui) drawCoordinates(coords coords.TelevisionCoords, frame bool,
 		imgui.SameLineV(0, horizSep)
 	}
 
-	if horizontal {
-		imguiColorText("Cycle", img.cols.CoordsTitle)
-	} else {
-		imguiColorText("Cycle   ", img.cols.CoordsTitle)
-	}
+	imguiColorText(lit("Cycle"), img.cols.CoordsTitle)
 	imgui.SameLineV(0, 5)
 	cycles, remaining := coords.Cycles()
 	imguiColorTextV(fmt.Sprintf("% 4d", cycles), img.cols.CoordsValue, true, remaining == 0)
@@ -482,4 +474,38 @@ func (img *SdlImgui) drawCoordinates(coords coords.TelevisionCoords, frame bool,
 		imguiColorTextV(fmt.Sprintf("+%1d", remaining), img.cols.CoordsValue, false, false)
 		imgui.PopFont()
 	}
+}
+
+func imguiComboBox(id string, selected string, f func()) {
+	imguiComboBoxV(id, selected, f, true)
+}
+
+func imguiComboBoxV(id string, selected string, f func(), setWidth bool) {
+	if setWidth {
+		imgui.SetNextItemWidth(imguiGetFrameDim(selected).X + imgui.FontSize()*2.0)
+	}
+	if imgui.BeginComboV(id, selected, imgui.ComboFlagsNone) {
+		f()
+		imgui.EndCombo()
+	}
+}
+
+func (img *SdlImgui) imguiLongText(s string) {
+	imgui.BeginGroup()
+	imgui.PushFont(img.fonts.smallerGui)
+	for _, t := range wrapText(llit(s), 2*int(imgui.ContentRegionAvail().X/imgui.FontSize())) {
+		imgui.Text(t)
+	}
+	imgui.PopFont()
+	imgui.EndGroup()
+}
+
+func imguiCenteredColumn(s string) {
+	imgui.TableNextColumn()
+	w := float32(imgui.ColumnWidth())
+	t := imgui.CalcTextSize(s, false, 0.0).X
+	pos := imgui.CursorPos()
+	pos.X += w*0.5 - t*0.5
+	imgui.SetCursorPos(pos)
+	imgui.Text(s)
 }

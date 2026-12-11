@@ -76,7 +76,7 @@ func (win *winPlusROMNetwork) draw(plus *plusrom.PlusROM) {
 	send := plus.GetSendState()
 
 	imgui.AlignTextToFramePadding()
-	imgui.Text("Hostname")
+	imgui.Text(lit("Hostname"))
 	imgui.SameLine()
 	imgui.PushItemWidth(imguiRemainingWinWidth())
 	if imgui.InputText("##hostname", &host) {
@@ -85,7 +85,7 @@ func (win *winPlusROMNetwork) draw(plus *plusrom.PlusROM) {
 	imgui.PopItemWidth()
 
 	imgui.AlignTextToFramePadding()
-	imgui.Text("    Path")
+	imgui.Text("    " + lit("Path"))
 	imgui.SameLine()
 	imgui.PushItemWidth(imguiRemainingWinWidth())
 	if imgui.InputText("##path", &path) {
@@ -101,7 +101,7 @@ func (win *winPlusROMNetwork) draw(plus *plusrom.PlusROM) {
 
 	imguiSeparator()
 
-	if imgui.CollapsingHeaderV("Send Buffer", imgui.TreeNodeFlagsDefaultOpen) {
+	if imgui.CollapsingHeaderV(lab("Send Buffer"), imgui.TreeNodeFlagsDefaultOpen) {
 		// whether we've pushed an alpha value onto the style stack. this is used to (a) pop the
 		// value and (b) make sure we don't push it more than once
 		var alpha bool
@@ -132,7 +132,7 @@ func (win *winPlusROMNetwork) draw(plus *plusrom.PlusROM) {
 			})
 		}
 
-		win.img.drawByteGrid("plusCartSendBuffer", byteGridConfig{
+		win.img.drawByteGrid("##plusCartSendBuffer", byteGridConfig{
 			data:   send.Buffer[:],
 			commit: commit,
 			before: before,

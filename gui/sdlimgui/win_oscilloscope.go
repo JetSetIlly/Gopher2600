@@ -16,7 +16,6 @@
 package sdlimgui
 
 import (
-	"fmt"
 	"math"
 
 	"github.com/jetsetilly/gopher2600/hardware/television/signal"
@@ -95,19 +94,19 @@ func (win *winOscilloscope) draw() {
 	defer imgui.PopStyleColorV(2)
 
 	if win.img.audio.Prefs.Stereo.Get().(bool) {
-		win.drawTVLabel("Stereo")
+		win.drawTVLabel(lit("Stereo"))
 		imgui.PlotLinesV("##stereoL", win.stereoLBuffer, 0, "", math.MaxFloat32, math.MaxFloat32, win.stereoDim)
 		imgui.SameLine()
 		imgui.PlotLinesV("##stereoR", win.stereoRBuffer, 0, "", math.MaxFloat32, math.MaxFloat32, win.stereoDim)
 	} else {
 		imgui.AlignTextToFramePadding()
-		win.drawTVLabel("Mono")
+		win.drawTVLabel(lit("Mono"))
 		imgui.PlotLinesV("##mono", win.monoBuffer, 0, "", math.MaxFloat32, math.MaxFloat32, win.monoDim)
 	}
 
 	imguiSeparator()
 
-	imgui.Text("VCS Output")
+	imgui.Text(lit("VCS Output"))
 	imgui.PlotLinesV("##chan0", win.chan0Buffer, 0, "", math.MaxFloat32, math.MaxFloat32, win.monoDim)
 	imgui.PlotLinesV("##chan1", win.chan1Buffer, 0, "", math.MaxFloat32, math.MaxFloat32, win.monoDim)
 
@@ -137,7 +136,7 @@ func (win *winOscilloscope) draw() {
 
 func (win *winOscilloscope) drawTVLabel(label string) {
 	imgui.AlignTextToFramePadding()
-	imgui.Text(fmt.Sprintf("TV Output (%s)", label))
+	imgui.Text(litf("TV Output (%s)", label))
 	imgui.SameLine()
 	drawMuteIcon(win.img)
 }

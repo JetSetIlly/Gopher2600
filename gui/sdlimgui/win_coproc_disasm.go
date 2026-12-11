@@ -74,14 +74,13 @@ func (win *winCoProcDisasm) debuggerDraw() bool {
 	imgui.SetNextWindowSizeV(imgui.Vec2{X: 551, Y: 526}, imgui.ConditionFirstUseEver)
 	win.img.setReasonableWindowConstraints()
 
-	title := fmt.Sprintf("%s %s", coproc.ProcessorID(), winCoProcDisasmID)
-	if imgui.BeginV(win.debuggerID(title), &win.debuggerOpen, imgui.WindowFlagsNone) {
+	if imgui.BeginV(win.debuggerID(winCoProcDisasmID), &win.debuggerOpen, imgui.WindowFlagsNone) {
 		// only support specific ARM architectures
 		arch := architecture.ARMArchitecture(coproc.ProcessorID())
 		if arch == architecture.ARM7TDMI || arch == architecture.ARMv7_M {
 			win.draw()
 		} else {
-			imgui.Text(fmt.Sprintf("%s is an unsupported architecture", arch))
+			imgui.Text(litf("%s is an unsupported architecture", arch))
 		}
 	}
 
@@ -99,29 +98,29 @@ func (win *winCoProcDisasm) draw() {
 		if imgui.BeginChildV("##coprocDisasmMain", imgui.Vec2{X: 0, Y: height}, false, imgui.ChildFlagsNone) {
 			if isEnabled {
 				imgui.BeginTabBar("##coprocDisasmTabBar")
-				if imgui.BeginTabItem("Disassembly") {
+				if imgui.BeginTabItem(lab("Disassembly")) {
 					win.optionsLastExecution = false
 					if len(dsm.Entries) > 0 {
 						win.drawDisasm(dsm, false)
 					} else {
 						imgui.Spacing()
-						imgui.Text("No disassembly available")
+						imgui.Text(lit("No disassembly available"))
 					}
 					imgui.EndTabItem()
 				}
-				if imgui.BeginTabItem("Last Execution") {
+				if imgui.BeginTabItem(lab("Last Execution")) {
 					win.optionsLastExecution = true
 					if len(dsm.LastExecution) > 0 {
 						win.drawDisasm(dsm, true)
 					} else {
 						imgui.Spacing()
-						imgui.Text("No recent disassembly available")
+						imgui.Text(lit("No recent disassembly available"))
 					}
 					imgui.EndTabItem()
 				}
 				imgui.EndTabBar()
 			} else {
-				imgui.Text("Coprocessor disassembly is disabled")
+				imgui.Text(lit("Coprocessor disassembly is disabled"))
 			}
 
 		}
@@ -133,7 +132,7 @@ func (win *winCoProcDisasm) draw() {
 			imgui.Spacing()
 
 			// options
-			if imgui.Checkbox("Disassembly Enabled", &isEnabled) {
+			if imgui.Checkbox(lit("Disassembly Enabled"), &isEnabled) {
 				win.img.dbg.PushFunction(func() {
 					win.img.dbg.CoProcDisasm.Enable(isEnabled)
 					// if win.img.dbg.State() != govern.Running {
@@ -151,19 +150,19 @@ func (win *winCoProcDisasm) draw() {
 					imgui.Text(string(fonts.CoProcCycles))
 					if summary.ImmediateMode {
 						imgui.SameLineV(0, 10)
-						imgui.Text("Executed in Immediate Mode")
+						imgui.Text(lit("Executed in Immediate Mode"))
 					} else {
 						if len(dsm.LastExecution) > 0 {
 							imgui.SameLineV(0, 10)
-							imgui.Text(fmt.Sprintf("Total Cycles % 8d", summary.I+summary.N+summary.S))
+							imgui.Text(fmt.Sprintf("%s % 8d", lit("Total Cycles"), summary.I+summary.N+summary.S))
 							win.img.imguiTooltip(func() {
-								imgui.Text(fmt.Sprintf("N cycles: % 8d", summary.N))
-								imgui.Text(fmt.Sprintf("I cycles: % 8d", summary.I))
-								imgui.Text(fmt.Sprintf("S cycles: % 8d", summary.S))
+								imgui.Text(fmt.Sprintf("N % 8d", summary.N))
+								imgui.Text(fmt.Sprintf("I % 8d", summary.I))
+								imgui.Text(fmt.Sprintf("S % 8d", summary.S))
 							}, true)
 						} else {
 							imgui.SameLineV(0, 10)
-							imgui.Text("Recent execution unavailable")
+							imgui.Text(lit("Recent execution unavailable"))
 						}
 					}
 				}
@@ -231,7 +230,7 @@ func (win *winCoProcDisasm) drawDisasm(dsm *disassembly.DisasmEntries, lastExecu
 	defer func() {
 		imgui.EndChild()
 		if imgui.BeginPopupContextItem() {
-			if imgui.Selectable("Save output to file") {
+			if imgui.Selectable(lit("Save output to file")) {
 				win.saveOutput(dsm, lastExecution)
 			}
 			imgui.EndPopup()
@@ -247,7 +246,7 @@ func (win *winCoProcDisasm) drawDisasm(dsm *disassembly.DisasmEntries, lastExecu
 	flgs := imgui.TableFlagsNone
 	flgs |= imgui.TableFlagsSizingFixedFit
 	flgs |= imgui.TableFlagsRowBg
-	if imgui.BeginTableV("disasmTable", numColumns, flgs, imgui.Vec2{}, 0) {
+	if imgui.BeginTableV("##disasmTable", numColumns, flgs, imgui.Vec2{}, 0) {
 		// first column is a dummy column so that Selectable (span all columns) works correctly
 		width := imgui.ContentRegionAvail().X
 		imgui.TableSetupColumnV("", imgui.TableColumnFlagsNone, 0.00, 0)
@@ -270,7 +269,7 @@ func (win *winCoProcDisasm) drawDisasm(dsm *disassembly.DisasmEntries, lastExecu
 			var results imgui.ListClipper
 
 			if lastExecution {
-				imgui.Text("State of execution has recently changed. Last execution details currently unavailable.")
+				win.img.imguiLongText("COPROC_DISASM_CHANGED")
 				imgui.ListClipperAll(len(dsm.LastExecution), func(i int) {
 					if i >= len(dsm.LastExecution) {
 						imgui.Text("")
@@ -466,12 +465,9 @@ func (win *winCoProcDisasm) drawEntryTooltip(e arm.DisasmEntry, ln *dwarf.Source
 			imgui.Spacing()
 
 			if ln.IsStub() {
-				imgui.Text("No sourcecode available")
+				imgui.Text(lit("No sourcecode available"))
 			} else {
-				imgui.Text(ln.File.ShortFilename)
-				imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.CoProcSourceLineNumber)
-				imgui.Text(fmt.Sprintf("Line: %d", ln.LineNumber))
-				imgui.PopStyleColor()
+				win.img.drawFilenameAndLineNumber(ln.File.ShortFilename, ln.LineNumber, -1)
 			}
 		}
 

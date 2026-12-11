@@ -24,7 +24,7 @@ import (
 	"github.com/jetsetilly/imgui-go/v5"
 )
 
-const winCoProcFaultsID = "Memory Faults"
+const winCoProcFaultsID = "Coprocessor Memory Faults"
 const winCoProcFaultsMenu = "Memory Faults"
 
 type winCoProcFaults struct {
@@ -66,8 +66,7 @@ func (win *winCoProcFaults) debuggerDraw() bool {
 	imgui.SetNextWindowSizeV(imgui.Vec2{X: 520, Y: 390}, imgui.ConditionFirstUseEver)
 	win.img.setReasonableWindowConstraints()
 
-	title := fmt.Sprintf("%s %s", coproc.ProcessorID(), winCoProcFaultsID)
-	if imgui.BeginV(win.debuggerID(title), &win.debuggerOpen, imgui.WindowFlagsNone) {
+	if imgui.BeginV(win.debuggerID(winCoProcFaultsID), &win.debuggerOpen, imgui.WindowFlagsNone) {
 		win.img.dbg.CoProcDev.BorrowFaults(func(flt *faults.Faults) {
 			win.img.dbg.CoProcDev.BorrowSource(func(src *dwarf.Source) {
 				win.draw(flt, src)
@@ -86,7 +85,7 @@ func (win *winCoProcFaults) draw(flt *faults.Faults, src *dwarf.Source) {
 	hasStackCollision := false
 
 	if len(flt.Log) == 0 {
-		imgui.Text("No memory faults")
+		imgui.Text(lit("No memory faults"))
 		return
 	}
 
@@ -104,13 +103,13 @@ func (win *winCoProcFaults) draw(flt *faults.Faults, src *dwarf.Source) {
 		// setup columns. the labelling column 2 depends on whether the coprocessor
 		// development instance has source available to it
 		width := imgui.ContentRegionAvail().X
-		imgui.TableSetupColumnV("Category", imgui.TableColumnFlagsNone, width*0.25, 0)
-		imgui.TableSetupColumnV("Event", imgui.TableColumnFlagsNone, width*0.25, 1)
-		imgui.TableSetupColumnV("Address", imgui.TableColumnFlagsNone, width*0.15, 2)
+		imgui.TableSetupColumnV(lit("Category"), imgui.TableColumnFlagsNone, width*0.25, 0)
+		imgui.TableSetupColumnV(lit("Event"), imgui.TableColumnFlagsNone, width*0.25, 1)
+		imgui.TableSetupColumnV(lit("Address"), imgui.TableColumnFlagsNone, width*0.15, 2)
 		if src == nil {
-			imgui.TableSetupColumnV("Instruction Address", imgui.TableColumnFlagsNone, width*0.35, 3)
+			imgui.TableSetupColumnV(lit("Instruction Address"), imgui.TableColumnFlagsNone, width*0.35, 3)
 		} else {
-			imgui.TableSetupColumnV("Function", imgui.TableColumnFlagsNone, width*0.35, 3)
+			imgui.TableSetupColumnV(lit("Function"), imgui.TableColumnFlagsNone, width*0.35, 3)
 		}
 
 		imgui.TableSetupScrollFreeze(0, 1)
@@ -129,12 +128,12 @@ func (win *winCoProcFaults) draw(flt *faults.Faults, src *dwarf.Source) {
 			imgui.TableNextColumn()
 			imgui.PushStyleColor(imgui.StyleColorHeaderHovered, win.img.cols.CoProcSourceHoverLine)
 			imgui.PushStyleColor(imgui.StyleColorHeaderActive, win.img.cols.CoProcSourceHoverLine)
-			imgui.SelectableV(string(e.Category), false, imgui.SelectableFlagsSpanAllColumns, imgui.Vec2{X: 0, Y: 0})
+			imgui.SelectableV(lit(string(e.Category)), false, imgui.SelectableFlagsSpanAllColumns, imgui.Vec2{X: 0, Y: 0})
 			imgui.PopStyleColorV(2)
 
 			// source on tooltip
 			win.img.imguiTooltip(func() {
-				imgui.Text("Instruction Address:")
+				imgui.Text(lit("Instruction Address") + "")
 				imgui.SameLine()
 				imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.CoProcFaultsAddress)
 				imgui.Text(fmt.Sprintf("%08x", e.InstructionAddr))
@@ -142,11 +141,11 @@ func (win *winCoProcFaults) draw(flt *faults.Faults, src *dwarf.Source) {
 
 				if e.Category == faults.NullDereference {
 					imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.CoProcFaultsNotes)
-					imgui.Text("likely null pointer dereference")
+					imgui.Text(lit("likely null pointer dereference"))
 					imgui.PopStyleColor()
 				}
 
-				imgui.Text("Frequency:")
+				imgui.Text(lit("Frequency") + ":")
 				imgui.SameLine()
 				imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.CoProcFaultsFrequency)
 				imgui.Text(fmt.Sprintf("%d", e.Count))
@@ -168,13 +167,13 @@ func (win *winCoProcFaults) draw(flt *faults.Faults, src *dwarf.Source) {
 							imgui.Spacing()
 							imgui.Separator()
 							imgui.Spacing()
-							win.img.drawDisasmForCoProc("coprocFaults", ln.Instruction, ln, false, 0, true)
+							win.img.drawDisasmForCoProc("##coprocFaults", ln.Instruction, ln, false, 0, true)
 						}
 					} else {
 						imgui.Spacing()
 						imgui.Separator()
 						imgui.Spacing()
-						imgui.Text("No source for this instruction")
+						imgui.Text(lit("No source for this instruction"))
 					}
 				}
 			}, true)
@@ -216,11 +215,11 @@ func (win *winCoProcFaults) draw(flt *faults.Faults, src *dwarf.Source) {
 		imgui.Spacing()
 
 		if src != nil {
-			imgui.Checkbox("Show Source in Tooltip", &win.showSrcInTooltip)
+			imgui.Checkbox(lit("Show Source in Tooltip"), &win.showSrcInTooltip)
 			imgui.SameLineV(0, 20)
 		}
 
-		if imgui.Button("Clear") {
+		if imgui.Button(lit("Clear")) {
 			flt.Clear()
 		}
 
@@ -232,9 +231,9 @@ func (win *winCoProcFaults) draw(flt *faults.Faults, src *dwarf.Source) {
 			imgui.PopStyleColor()
 			imgui.SameLine()
 			imgui.AlignTextToFramePadding()
-			imgui.Text("Stack collision detected")
+			imgui.Text(lit("Stack collision detected"))
 			win.img.imguiTooltip(func() {
-				imgui.Text("Results of memory access are unreliable after a stack collision")
+				imgui.Text(llit("MEMORY_FAULT_STACK"))
 			}, true)
 		}
 	})

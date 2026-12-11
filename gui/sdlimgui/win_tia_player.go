@@ -63,7 +63,7 @@ func (win *winTIA) drawPlayer(num int) {
 
 	// player color indicator. when clicked popup palette is requested. on
 	// selection in palette, missile color is changed too
-	imguiLabel("Colour")
+	imguiLabel(lit("Colour"))
 	col := player.Color
 	if win.img.imguiTVColourSwatch(col, 0.75) {
 		win.popupPalette.request(&col, func() {
@@ -77,7 +77,7 @@ func (win *winTIA) drawPlayer(num int) {
 	}
 
 	imgui.SameLine()
-	imguiLabel("Reflected")
+	imguiLabel(lit("Reflected"))
 	ref := player.Reflected
 	if imgui.Checkbox("##reflected", &ref) {
 		win.img.dbg.PushFunction(func() {
@@ -86,7 +86,7 @@ func (win *winTIA) drawPlayer(num int) {
 	}
 
 	imgui.SameLine()
-	imguiLabel("Vert. Delay")
+	imguiLabel(lit("Vert. Delay"))
 	vd := player.VerticalDelay
 	if imgui.Checkbox("##vertdelay", &vd) {
 		// vertical delay affects which gfx register to use. set vertical delay
@@ -126,7 +126,7 @@ func (win *winTIA) drawPlayer(num int) {
 	imgui.Spacing()
 
 	// graphics data - new
-	imguiLabel("New Gfx")
+	imguiLabel(lit("New Gfx"))
 	ngfxSeq := newDrawlistSequence(imgui.Vec2{X: imgui.FrameHeight(), Y: imgui.FrameHeight()}, false)
 	od := player.GfxDataNew
 	for i := range 8 {
@@ -152,7 +152,7 @@ func (win *winTIA) drawPlayer(num int) {
 
 	// graphics data - old
 	imgui.SameLine()
-	imguiLabel("Old Gfx")
+	imguiLabel(lit("Old Gfx"))
 	ogfxSeq := newDrawlistSequence(imgui.Vec2{X: imgui.FrameHeight(), Y: imgui.FrameHeight()}, false)
 	nd := player.GfxDataOld
 	for i := range 8 {
@@ -202,10 +202,9 @@ func (win *winTIA) drawPlayer(num int) {
 
 	// nusiz
 	imgui.BeginGroup()
-	imgui.PushItemWidth(win.playerSizeAndCopiesComboDim.X)
-	if imgui.BeginComboV("##playersizecopies", video.PlayerSizes[player.SizeAndCopies], imgui.ComboFlagsNoArrowButton) {
-		for k := range video.PlayerSizes {
-			if imgui.Selectable(video.PlayerSizes[k]) {
+	if imgui.BeginComboV("##playersizecopies", lit(video.PlayerSizes[player.SizeAndCopies]), imgui.ComboFlagsNoArrowButton) {
+		for k, l := range video.PlayerSizes {
+			if imgui.Selectable(lit(l)) {
 				v := uint8(k) // being careful about scope
 				win.img.dbg.PushFunction(func() {
 					realPlayer().SizeAndCopies = v
@@ -216,7 +215,6 @@ func (win *winTIA) drawPlayer(num int) {
 
 		imgui.EndCombo()
 	}
-	imgui.PopItemWidth()
 
 	imgui.SameLine()
 	imguiLabel("NUSIZ")
@@ -235,21 +233,24 @@ func (win *winTIA) drawPlayer(num int) {
 	s := strings.Builder{}
 	if player.ScanCounter.IsActive() || player.ScanCounter.IsLatching() {
 		if player.ScanCounter.IsActive() {
-			s.WriteString("drawing ")
+			s.WriteString(lit("drawing"))
+			s.WriteString(" ")
 			if player.Nusiz != player.ScanCounter.LatchedSizeAndCopies {
 				// add a note to indicate that the nusiz value is about to update
-				s.WriteString("[prev. nusiz] ")
+				s.WriteString(lit("[prev. nusiz]"))
+				s.WriteString(" ")
 			}
 		} else {
-			s.WriteString("latching ")
+			s.WriteString(lit("latching"))
+			s.WriteString(" ")
 		}
 
 		switch player.ScanCounter.Cpy {
 		case 0:
 		case 1:
-			s.WriteString("2nd copy")
+			s.WriteString(lit("2nd copy"))
 		case 2:
-			s.WriteString("3rd copy")
+			s.WriteString(lit("3rd copy"))
 		default:
 			panic("illegal number of player copies")
 		}
@@ -261,10 +262,11 @@ func (win *winTIA) drawPlayer(num int) {
 	imgui.Spacing()
 
 	// horizontal positioning
-	imgui.Text(fmt.Sprintf("Last reset at clock %03d. First copy draws at clock %03d", player.ResetPixel, player.HmovedPixel))
+	imgui.Text(litf("Last reset at clock %03d", player.ResetPixel) + ". " +
+		litf("First copy draws at clock %03d", player.HmovedPixel))
 
 	if player.MoreHMOVE {
 		imgui.SameLine()
-		imgui.Text("[currently moving]")
+		imgui.Text(lit("[currently moving]"))
 	}
 }

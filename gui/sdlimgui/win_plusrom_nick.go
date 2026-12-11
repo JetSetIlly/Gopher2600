@@ -91,7 +91,7 @@ func drawPlusROMNick(img *SdlImgui) bool {
 	id := img.dbg.VCS().Env.Prefs.Cartridge.PlusROM.ID.Get().(string)
 
 	imgui.AlignTextToFramePadding()
-	imgui.Text("Nick")
+	imgui.Text(lit("Nick"))
 	imgui.SameLine()
 
 	if imguiTextInput("##nick", plusnet.MaxNickLength, &nick, false) {
@@ -103,12 +103,14 @@ func drawPlusROMNick(img *SdlImgui) bool {
 	}
 
 	imgui.AlignTextToFramePadding()
-	imgui.Text("  ID")
+	imgui.Text("  " + lit("ID"))
 	imgui.SameLine()
 	imgui.Text(id)
 
 	imgui.Spacing()
-	imgui.Text("Change your PlusROM nick with care")
+	imgui.PushFont(img.fonts.smallerGui)
+	imgui.Text(lit("Change your PlusROM nick with care"))
+	imgui.PopFont()
 
 	return changed
 }

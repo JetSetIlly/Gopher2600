@@ -141,10 +141,6 @@ type winDbgScr struct {
 	// size of area available to the screen image
 	screenRegion imgui.Vec2
 
-	// the dimensions required for the combo widgets
-	specComboDim    imgui.Vec2
-	overlayComboDim imgui.Vec2
-
 	// number of scanlines in current image. taken from screen but is crit section safe
 	numScanlines int
 
@@ -213,8 +209,6 @@ func newWinDbgScr(img *SdlImgui, mode winDbgScrMode, parent *winDbgScr) (*winDbg
 }
 
 func (win *winDbgScr) init() {
-	win.specComboDim = imguiGetFrameDim("", specification.SpecList...)
-	win.overlayComboDim = imguiGetFrameDim("", reflection.OverlayLabels...)
 	if win.magnifyWindow != nil {
 		win.magnifyWindow.init()
 	}
@@ -342,7 +336,7 @@ func (win *winDbgScr) debuggerDraw() bool {
 			case winDbgScrMagnify:
 				imguiSeparator()
 				v := win.img.prefs.reverseDragMagnification.Get().(bool)
-				if imgui.Checkbox("Reverse Drag Direction", &v) {
+				if imgui.Checkbox(lit("Reverse Drag Direction"), &v) {
 					win.img.prefs.reverseDragMagnification.Set(v)
 					win.contextMenuCloseCt = 5
 				}
@@ -442,7 +436,7 @@ func (win *winDbgScr) debuggerDraw() bool {
 
 				// debugging toggles
 				imgui.SameLineV(0, 15)
-				if imgui.Checkbox("Debug Colours", &win.elements) {
+				if imgui.Checkbox(lit("Debug Colours"), &win.elements) {
 					if win.magnifyWindow != nil {
 						win.magnifyWindow.elements = win.elements
 					}
@@ -452,7 +446,7 @@ func (win *winDbgScr) debuggerDraw() bool {
 				}
 
 				imgui.SameLineV(0, 15)
-				if imgui.Checkbox("Cropping", &win.view.cropped) {
+				if imgui.Checkbox(lit("Cropping"), &win.view.cropped) {
 					if win.magnifyWindow != nil {
 						win.magnifyWindow.view.cropped = win.view.cropped
 					}
@@ -466,7 +460,7 @@ func (win *winDbgScr) debuggerDraw() bool {
 				win.drawOverlayCombo()
 
 				imgui.SameLineV(0, 15)
-				if imgui.Checkbox("Magnify on hover", &win.showMagnifyInTooltip) {
+				if imgui.Checkbox(lit("Magnify on hover"), &win.showMagnifyInTooltip) {
 					win.magnifyTooltip.debuggerSetOpen(win.showMagnifyInTooltip)
 				}
 			}
@@ -513,11 +507,10 @@ func (win *winDbgScr) drawView() bool {
 func (win *winDbgScr) drawSpecCombo() {
 	spec := win.img.cache.TV.GetFrameInfo().Spec.ID
 
-	imgui.PushItemWidth(win.specComboDim.X + imgui.FrameHeight())
-	if imgui.BeginComboV("##spec", spec, imgui.ComboFlagsNone) {
+	imguiComboBox("##spec", spec, func() {
 		for _, s := range specification.ReqSpecList {
 			if s != "AUTO" {
-				if imgui.Selectable(s) {
+				if imgui.Selectable(lit(s)) {
 					win.img.term.pushCommand(fmt.Sprintf("TV SPEC %s", s))
 				}
 			}
@@ -525,12 +518,11 @@ func (win *winDbgScr) drawSpecCombo() {
 		imgui.Spacing()
 		imgui.Separator()
 		imgui.Spacing()
-		if imgui.Selectable("Auto") {
+		if imgui.Selectable(lit("Auto")) {
 			win.img.term.pushCommand("TV SPEC AUTO")
 		}
-		imgui.EndCombo()
-	}
-	imgui.PopItemWidth()
+	})
+
 	imgui.SameLineV(0, 15)
 }
 
@@ -544,30 +536,30 @@ func (win *winDbgScr) drawCoordsLine() {
 			frameInfo := win.img.screen.crit.frameInfo
 			flgs := imgui.TableFlagsSizingFixedFit
 
-			imgui.Text("TV Screen Geometry")
+			imgui.Text(lit("TV Screen Geometry"))
 			imgui.Spacing()
 			imgui.Separator()
 			imgui.Spacing()
 
-			if imgui.BeginTableV("geometry_tooltip", 2, flgs, imgui.Vec2{X: 0.0, Y: 0.0}, 0.0) {
+			if imgui.BeginTableV("##geometry_tooltip", 2, flgs, imgui.Vec2{X: 0.0, Y: 0.0}, 0.0) {
 				imgui.TableSetupColumnV("##geometry_tooltip_desc", imgui.TableColumnFlagsNone, imguiTextWidth(9), 0)
 				imgui.TableSetupColumnV("##geometry_tooltip_val", imgui.TableColumnFlagsNone, imguiTextWidth(3), 1)
 
 				imgui.TableNextRow()
 				imgui.TableNextColumn()
-				imgui.Text("Scanlines")
+				imgui.Text(lit("Scanlines"))
 				imgui.TableNextColumn()
 				imgui.Text(fmt.Sprintf("%d", frameInfo.TotalScanlines))
 
 				imgui.TableNextRow()
 				imgui.TableNextColumn()
-				imgui.Text("Top")
+				imgui.Text(lit("Top"))
 				imgui.TableNextColumn()
 				imgui.Text(fmt.Sprintf("%d", frameInfo.VisibleTop))
 
 				imgui.TableNextRow()
 				imgui.TableNextColumn()
-				imgui.Text("Bottom")
+				imgui.Text(lit("Bottom"))
 				imgui.TableNextColumn()
 				imgui.Text(fmt.Sprintf("%d", frameInfo.VisibleBottom))
 
@@ -578,7 +570,7 @@ func (win *winDbgScr) drawCoordsLine() {
 			imgui.Separator()
 			imgui.Spacing()
 
-			imgui.Text(fmt.Sprintf("for Frame %d", frameInfo.FrameNum))
+			imgui.Text(litf("for frame %d", frameInfo.FrameNum))
 		}, true)
 	}
 
@@ -589,14 +581,13 @@ func (win *winDbgScr) drawCoordsLine() {
 	imgui.SameLineV(0, 20)
 	signal := fmt.Sprintf("%s", win.img.cache.TV.GetLastSignal().String())
 	if !win.scr.crit.frameInfo.FromVSYNC {
-		signal = fmt.Sprintf("%sUNSYNCED", signal)
+		signal = fmt.Sprintf("%s%s", signal, lit("UNSYNCED"))
 	}
 	imgui.Text(signal)
 }
 
 func (win *winDbgScr) drawOverlayCombo() {
 	coproc := win.img.cache.VCS.Mem.Cart.GetCoProc()
-	imgui.PushItemWidth(win.overlayComboDim.X + imgui.FrameHeight())
 
 	// change coprocessor text to CoProcID if a coprocessor is present
 	v := win.img.screen.crit.overlay
@@ -611,12 +602,12 @@ func (win *winDbgScr) drawOverlayCombo() {
 		}
 	}
 
-	if imgui.BeginComboV("##overlay", v, imgui.ComboFlagsNone) {
+	imguiComboBox("##overlay", lit(v), func() {
 		for i, s := range reflection.OverlayLabels {
 			// special handling for coprocesor bus - only show it if a
 			// coprocessor is present
 			if i != int(reflection.OverlayCoproc) {
-				if imgui.Selectable(s) {
+				if imgui.Selectable(lit(s)) {
 					win.img.screen.crit.overlay = s
 					win.img.screen.plotOverlay()
 				}
@@ -632,51 +623,49 @@ func (win *winDbgScr) drawOverlayCombo() {
 				}
 			}
 		}
-		imgui.EndCombo()
-	}
-	imgui.PopItemWidth()
+	})
 
 	// draw tooltip for overlay combo
 	switch win.img.screen.crit.overlay {
 	case reflection.OverlayLabels[reflection.OverlayVBLANK_VSYNC]:
 		win.img.imguiTooltip(func() {
-			imguiColorLabel("VBLANK", win.img.cols.reflectionColors[reflection.VBLANK])
+			imguiColorLabel(lit("VBLANK"), win.img.cols.reflectionColors[reflection.VBLANK])
 			imgui.Spacing()
-			imguiColorLabel("VSYNC", win.img.cols.reflectionColors[reflection.VSYNC_WITH_VBLANK])
+			imguiColorLabel(lit("VSYNC"), win.img.cols.reflectionColors[reflection.VSYNC_WITH_VBLANK])
 			imgui.Spacing()
-			imguiColorLabel("VSYNC without VBLANK", win.img.cols.reflectionColors[reflection.VSYNC_NO_VBLANK])
+			imguiColorLabel(lit("VSYNC without VBLANK"), win.img.cols.reflectionColors[reflection.VSYNC_NO_VBLANK])
 		}, true)
 	case reflection.OverlayLabels[reflection.OverlayWSYNC]:
 		win.img.imguiTooltip(func() {
-			imguiColorLabel("WSYNC", win.img.cols.reflectionColors[reflection.WSYNC])
+			imguiColorLabel(lit("WSYNC"), win.img.cols.reflectionColors[reflection.WSYNC])
 		}, true)
 	case reflection.OverlayLabels[reflection.OverlayCollision]:
 		win.img.imguiTooltip(func() {
-			imguiColorLabel("Collision", win.img.cols.reflectionColors[reflection.Collision])
+			imguiColorLabel(lit("Collision"), win.img.cols.reflectionColors[reflection.Collision])
 			imgui.Spacing()
-			imguiColorLabel("CXCLR", win.img.cols.reflectionColors[reflection.CXCLR])
+			imguiColorLabel(lit("CXCLR"), win.img.cols.reflectionColors[reflection.CXCLR])
 		}, true)
 	case reflection.OverlayLabels[reflection.OverlayHMOVE]:
 		win.img.imguiTooltip(func() {
-			imguiColorLabel("Delay", win.img.cols.reflectionColors[reflection.HMOVEdelay])
+			imguiColorLabel(lit("Delay"), win.img.cols.reflectionColors[reflection.HMOVEdelay])
 			imgui.Spacing()
-			imguiColorLabel("Ripple", win.img.cols.reflectionColors[reflection.HMOVEripple])
+			imguiColorLabel(lit("Ripple"), win.img.cols.reflectionColors[reflection.HMOVEripple])
 			imgui.Spacing()
-			imguiColorLabel("Latch", win.img.cols.reflectionColors[reflection.HMOVElatched])
+			imguiColorLabel(lit("Latch"), win.img.cols.reflectionColors[reflection.HMOVElatched])
 		}, true)
 	case reflection.OverlayLabels[reflection.OverlayRSYNC]:
 		win.img.imguiTooltip(func() {
-			imguiColorLabel("Align", win.img.cols.reflectionColors[reflection.RSYNCalign])
+			imguiColorLabel(lit("Align"), win.img.cols.reflectionColors[reflection.RSYNCalign])
 			imgui.Spacing()
-			imguiColorLabel("Reset", win.img.cols.reflectionColors[reflection.RSYNCreset])
+			imguiColorLabel(lit("Reset"), win.img.cols.reflectionColors[reflection.RSYNCreset])
 		}, true)
 	case reflection.OverlayLabels[reflection.OverlayCoproc]:
 		win.img.imguiTooltip(func() {
 			coproc := win.img.cache.VCS.Mem.Cart.GetCoProc()
 			if coproc == nil {
-				imgui.Text("no coprocessor")
+				imgui.Text(lit("no coprocessor"))
 			} else {
-				key := fmt.Sprintf("parallel %s", coproc.ProcessorID())
+				key := litf("parallel %s", coproc.ProcessorID())
 				imguiColorLabel(key, win.img.cols.reflectionColors[reflection.CoProcActive])
 			}
 		}, true)
@@ -691,7 +680,7 @@ func (win *winDbgScr) drawReflectionTooltip() {
 
 	// no useful reflection if mouse is outside TV area
 	if win.mouse.tv.Scanline > win.scr.crit.frameInfo.TotalScanlines {
-		win.img.imguiTooltipSimple("no TV signal")
+		win.img.imguiTooltipSimple(lit("no TV signal"))
 		return
 	}
 
@@ -726,34 +715,31 @@ func (win *winDbgScr) drawReflectionTooltip() {
 		var px signal.ColorSignal
 		if (ref.IsHblank || ref.Signal.VBlank || px == signal.ZeroBlack) && !win.elements {
 			col = spec.GetColor(signal.ZeroBlack)
-			imguiColorLabel("No color signal", colorRGBAtoVec4(col))
+			imguiColorLabel(lit("No colour signal"), colorRGBAtoVec4(col))
 		} else {
 			col = spec.GetColor(ref.Signal.Color)
 			switch ref.VideoElement {
 			case video.ElementPlayfield:
 				imguiColorLabel(
-					fmt.Sprintf("%s [PF%d]", ref.VideoElement.String(), ref.VideoElementCt),
+					fmt.Sprintf("%s [PF%d]", lit(ref.VideoElement.String()), ref.VideoElementCt),
 					colorRGBAtoVec4(col),
 				)
 			case video.ElementPlayer0, video.ElementPlayer1, video.ElementMissile0, video.ElementMissile1:
 				var tag string
 				switch ref.VideoElementCt {
 				case 0:
-					tag = " [1st copy]"
+					tag = "[1st copy]"
 				case 1:
-					tag = " [2nd copy]"
+					tag = "[2nd copy]"
 				case 2:
-					tag = " [3rd copy]"
+					tag = "[3rd copy]"
 				}
 				imguiColorLabel(
-					fmt.Sprintf("%s%s", ref.VideoElement.String(), tag),
+					fmt.Sprintf("%s %s", lit(ref.VideoElement.String()), lit(tag)),
 					colorRGBAtoVec4(col),
 				)
 			default:
-				imguiColorLabel(
-					ref.VideoElement.String(),
-					colorRGBAtoVec4(col),
-				)
+				imguiColorLabel(lit(ref.VideoElement.String()), colorRGBAtoVec4(col))
 			}
 		}
 
@@ -765,7 +751,7 @@ func (win *winDbgScr) drawReflectionTooltip() {
 		imgui.Spacing()
 		imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.DisasmBreakAddress)
 		if win.img.cache.VCS.Mem.Cart.NumBanks() > 1 {
-			imgui.Text(fmt.Sprintf("%s [bank %s]", e.Address, ref.Bank))
+			imgui.Text(litf("%s [bank %s]", e.Address, ref.Bank))
 		} else {
 			imgui.Text(e.Address)
 		}
@@ -792,12 +778,12 @@ func (win *winDbgScr) drawReflectionTooltip() {
 			s := ref.Signal.String()
 			if ref.IsHblank && len(s) > 0 {
 				imguiSeparator()
-				imgui.Text("HBLANK")
+				imgui.Text(lit("HBLANK"))
 				imgui.SameLine()
 				imgui.Text(s)
 			} else if ref.IsHblank {
 				imguiSeparator()
-				imgui.Text("HBLANK")
+				imgui.Text(lit("HBLANK"))
 			} else if len(s) > 0 {
 				imguiSeparator()
 				imgui.Text(s)
@@ -806,9 +792,9 @@ func (win *winDbgScr) drawReflectionTooltip() {
 		case reflection.OverlayLabels[reflection.OverlayWSYNC]:
 			imguiSeparator()
 			if ref.WSYNC {
-				imgui.Text("6507 is not ready")
+				imgui.Text(lit("6507 is not ready"))
 			} else {
-				imgui.Text("6507 program is running")
+				imgui.Text(lit("6507 program is running"))
 			}
 		case reflection.OverlayLabels[reflection.OverlayCollision]:
 			imguiSeparator()
@@ -847,39 +833,39 @@ func (win *winDbgScr) drawReflectionTooltip() {
 			if s != "" {
 				imgui.Text(s)
 			} else {
-				imgui.Text("no new collision")
+				imgui.Text(lit("no new collision"))
 			}
 		case reflection.OverlayLabels[reflection.OverlayHMOVE]:
 			imguiSeparator()
 			if ref.Hmove.Future.IsActive() {
-				imgui.Text(fmt.Sprintf("HMOVE delay: %d", ref.Hmove.FutureLatch.Remaining()))
+				imgui.Text(litf("HMOVE delay: %d", ref.Hmove.FutureLatch.Remaining()))
 			} else if ref.Hmove.Latch {
 				if ref.Hmove.Ripple != 0xff {
-					imgui.Text(fmt.Sprintf("HMOVE ripple: %d", ref.Hmove.FutureLatch.Remaining()))
+					imgui.Text(litf("HMOVE ripple: %d", ref.Hmove.FutureLatch.Remaining()))
 				} else {
-					imgui.Text("HMOVE latched")
+					imgui.Text(lit("HMOVE latched"))
 				}
 			} else {
-				imgui.Text("no HMOVE")
+				imgui.Text(lit("no HMOVE"))
 			}
 		case reflection.OverlayLabels[reflection.OverlayRSYNC]:
 			// no RSYNC specific hover information
 		case reflection.OverlayLabels[reflection.OverlayCoproc]:
 			coproc := win.img.cache.VCS.Mem.Cart.GetCoProc()
 			if coproc == nil {
-				imgui.Text("no coprocessor")
+				imgui.Text(lit("no coprocessor"))
 			} else {
 				id := coproc.ProcessorID()
 				imguiSeparator()
 				switch ref.CoProcSync {
 				case coprocessor.CoProcIdle:
-					imgui.Text(fmt.Sprintf("%s is idle", id))
+					imgui.Text(litf("%s is idle", id))
 				case coprocessor.CoProcNOPFeed:
-					imgui.Text(fmt.Sprintf("%s is feeding NOPs", id))
+					imgui.Text(litf("%s is feeding NOPs", id))
 				case coprocessor.CoProcStrongARMFeed:
-					imgui.Text(fmt.Sprintf("%s feeding 6507", id))
+					imgui.Text(litf("%s feeding 6507", id))
 				case coprocessor.CoProcParallel:
-					imgui.Text(fmt.Sprintf("%s and 6507 running in parallel", id))
+					imgui.Text(litf("%s and 6507 running in parallel", id))
 				}
 			}
 		}

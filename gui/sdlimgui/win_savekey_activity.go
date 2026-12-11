@@ -22,6 +22,7 @@ import (
 	"github.com/jetsetilly/gopher2600/hardware/peripherals/atarivox"
 	"github.com/jetsetilly/gopher2600/hardware/peripherals/savekey"
 	"github.com/jetsetilly/gopher2600/hardware/riot/ports"
+	"github.com/jetsetilly/gopher2600/logger"
 	"github.com/jetsetilly/imgui-go/v5"
 )
 
@@ -86,7 +87,11 @@ func (win *winSaveKeyActivity) draw() {
 	dim := imgui.Vec2{
 		X: imgui.WindowWidth() - ((style.FramePadding().X * 2) + (style.ItemInnerSpacing().X * 2)),
 		Y: imgui.FrameHeight() * 2}
-	drawI2C(win.savekey.SCL, win.savekey.SDA, dim, win.img.cols, win.img)
+	err := drawI2C(win.savekey.SCL, win.savekey.SDA, dim, win.img.cols, win.img)
+	if err != nil {
+		logger.Log(logger.Allow, "atarivox activity", err.Error())
+		return
+	}
 
 	imgui.Spacing()
 	win.drawStatus()
@@ -96,22 +101,22 @@ func (win *winSaveKeyActivity) drawStatus() {
 	imgui.AlignTextToFramePadding()
 	switch win.savekey.State {
 	case savekey.SaveKeyStopped:
-		imgui.Text("Stopped")
+		imgui.Text(lit("Stopped"))
 	case savekey.SaveKeyStarting:
-		imgui.Text("Starting")
+		imgui.Text(lit("Starting"))
 	case savekey.SaveKeyAddressHi:
 		fallthrough
 	case savekey.SaveKeyAddressLo:
-		imgui.Text("Getting address")
+		imgui.Text(lit("Getting address"))
 	case savekey.SaveKeyData:
 		switch win.savekey.Dir {
 		case savekey.Reading:
-			imgui.Text("Reading")
+			imgui.Text(lit("Reading"))
 		case savekey.Writing:
-			imgui.Text("Writing")
+			imgui.Text(lit("Writing"))
 		}
 		imgui.SameLine()
-		imgui.Text("Data")
+		imgui.Text(lit("Data"))
 	}
 }
 
@@ -148,7 +153,7 @@ func (win *winSaveKeyActivity) drawBits() {
 	}
 
 	s := fmt.Sprintf("%02x", bits)
-	imguiLabel(label)
+	imguiLabel(lit(label))
 	if imguiHexInput(fmt.Sprintf("##savekey%s", label), 2, &s) {
 		v, err := strconv.ParseUint(s, 16, 8)
 		if err != nil {
@@ -204,7 +209,7 @@ func (win *winSaveKeyActivity) drawAddress() {
 
 	label := "Address"
 	s := fmt.Sprintf("%04x", addr)
-	imguiLabel(label)
+	imguiLabel(lit(label))
 	if imguiHexInput(fmt.Sprintf("##savekey%s", label), 4, &s) {
 		v, err := strconv.ParseUint(s, 16, 16)
 		if err != nil {

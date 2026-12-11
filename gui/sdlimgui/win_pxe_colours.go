@@ -72,7 +72,7 @@ func (win *winPXEColours) debuggerDraw() bool {
 			win.popupPalette.draw()
 			imguiSeparator()
 			win.arrowShow = win.img.prefs.pxeColourIndicators.Get().(bool)
-			if imgui.Checkbox("Show Indicators", &win.arrowShow) {
+			if imgui.Checkbox(lit("Show Indicators"), &win.arrowShow) {
 				win.img.prefs.pxeColourIndicators.Set(win.arrowShow)
 			}
 		}
@@ -87,14 +87,14 @@ func (win *winPXEColours) debuggerDraw() bool {
 func (win *winPXEColours) drawPalette(ef coprocessor.CartCoProcELF, origin uint32) bool {
 	bus, ok := ef.(mapper.CartStaticBus)
 	if !ok {
-		imgui.Text("PXE memory not initialised")
+		imgui.Text(lit("PXE memory not initialised"))
 		return false
 	}
 	mem := bus.GetStatic()
 
 	_, ok = mem.Read8bit(origin)
 	if !ok {
-		imgui.Text("PXE memory not initialised")
+		imgui.Text(lit("PXE memory not initialised"))
 		return false
 	}
 
@@ -133,7 +133,7 @@ func (win *winPXEColours) drawPalette(ef coprocessor.CartCoProcELF, origin uint3
 	}
 
 	if !drawn {
-		imgui.Text("PXE memory not initialised")
+		imgui.Text(lit("PXE memory not initialised"))
 	}
 	return drawn
 }

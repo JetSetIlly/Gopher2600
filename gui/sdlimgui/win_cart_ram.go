@@ -30,13 +30,8 @@ type winCartRAM struct {
 
 	img *SdlImgui
 
-	// height of status line at bottom of frame. valid after first frame of a
-	// tab (although it should be same for each tab)
+	// height of status line at bottom of frame
 	statusHeight float32
-
-	// required dimensions of mapped/unmapped indicator
-	mappedIndicatorDim imgui.Vec2
-	readyIndicatorDim  imgui.Vec2
 }
 
 func newWinCartRAM(img *SdlImgui) (window, error) {
@@ -45,8 +40,6 @@ func newWinCartRAM(img *SdlImgui) (window, error) {
 }
 
 func (win *winCartRAM) init() {
-	win.mappedIndicatorDim = imguiGetFrameDim(" mapped ", " unmapped ")
-	win.readyIndicatorDim = imguiGetFrameDim(" ready ", " not ready (x) ")
 }
 
 func (win *winCartRAM) id() string {
@@ -69,8 +62,7 @@ func (win *winCartRAM) debuggerDraw() bool {
 	imgui.SetNextWindowSizeV(imgui.Vec2{X: 478, Y: 271}, imgui.ConditionFirstUseEver)
 	win.img.setReasonableWindowConstraints()
 
-	title := fmt.Sprintf("%s %s", win.img.cache.VCS.Mem.Cart.ID(), win.id())
-	if imgui.BeginV(win.debuggerID(title), &win.debuggerOpen, imgui.WindowFlagsNone) {
+	if imgui.BeginV(win.debuggerID(win.id()), &win.debuggerOpen, imgui.WindowFlagsNone) {
 		win.draw(ram)
 	}
 
@@ -81,20 +73,19 @@ func (win *winCartRAM) debuggerDraw() bool {
 }
 
 func (win *winCartRAM) draw(ram []mapper.CartRAM) {
-	// get comparison data. assuming that there is such a thing and that it's
-	// safe to get StaticData from.
+	// get comparison data. assuming that there is such a thing and that it's safe to get StaticData from
 	comp := win.img.cache.Rewind.Comparison.State.VCS.Mem.Cart.GetRAMbus().GetRAM()
 
 	// drawlist is used to draw variable triangle indicators
 	dl := imgui.WindowDrawList()
 
-	imgui.BeginTabBarV("", imgui.TabBarFlagsFittingPolicyScroll)
+	imgui.BeginTabBarV("##cartRamTabBar", imgui.TabBarFlagsFittingPolicyScroll)
 	for bank := range ram {
 		current := ram[bank]
 		diff := comp[bank]
 
 		if imgui.BeginTabItem(current.Label) {
-			imgui.BeginChildV("cartram", imgui.Vec2{X: 0, Y: imguiRemainingWinHeight() - win.statusHeight}, false, 0)
+			imgui.BeginChildV("##cartRam", imgui.Vec2{X: 0, Y: imguiRemainingWinHeight() - win.statusHeight}, false, 0)
 
 			// pos is retreived in before() and used in after()
 			var pos imgui.Vec2
@@ -161,7 +152,7 @@ func (win *winCartRAM) draw(ram []mapper.CartRAM) {
 				}
 			}
 
-			win.img.drawByteGrid("cartRamByteGrid", byteGridConfig{
+			win.img.drawByteGrid("##cartRamByteGrid", byteGridConfig{
 				origin:   uint32(current.Origin),
 				data:     current.Data,
 				diff:     diff.Data,
@@ -178,13 +169,14 @@ func (win *winCartRAM) draw(ram []mapper.CartRAM) {
 				imgui.PushStyleVarFloat(imgui.StyleVarFrameRounding, readOnlyButtonRounding)
 				defer imgui.PopStyleVar()
 
-				imgui.Spacing()
+				dim := imgui.Vec2{X: -1, Y: imgui.FrameHeight()}
+
 				if current.Mapped {
-					imguiColourButton(win.img.cols.True, " mapped ", win.mappedIndicatorDim)
+					imguiColourButton(win.img.cols.True, lit("mapped"), dim)
 					imgui.SameLineV(0, 10)
 					imgui.Textf("$%04x to $%04x", ram[bank].Origin, ram[bank].Origin+uint16(len(ram[bank].Data))-1)
 				} else {
-					imguiColourButton(win.img.cols.False, " unmapped ", win.mappedIndicatorDim)
+					imguiColourButton(win.img.cols.False, lit("unmapped"), dim)
 				}
 
 				imgui.Spacing()
@@ -196,13 +188,13 @@ func (win *winCartRAM) draw(ram []mapper.CartRAM) {
 						if current.Recovery > 0 {
 							var s string
 							if current.Recovery == 1 {
-								s = fmt.Sprintf(" %d cycle ", current.Recovery)
+								s = litf("%d cycle", current.Recovery)
 							} else {
-								s = fmt.Sprintf(" %d cycles ", current.Recovery)
+								s = litf("%d cycles", current.Recovery)
 							}
-							imguiColourButton(win.img.cols.False, s, win.readyIndicatorDim)
+							imguiColourButton(win.img.cols.False, s, dim)
 						} else {
-							imguiColourButton(win.img.cols.True, " ready ", win.readyIndicatorDim)
+							imguiColourButton(win.img.cols.True, lit("ready"), dim)
 						}
 					})
 				}

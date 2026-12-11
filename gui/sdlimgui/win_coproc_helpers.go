@@ -163,9 +163,9 @@ func (img *SdlImgui) drawFilenameAndLineNumber(filename string, lineStart int, l
 	imgui.Text(filename)
 	imgui.PushStyleColor(imgui.StyleColorText, img.cols.CoProcSourceLineNumber)
 	if lineEnd < 0 {
-		imgui.Text(fmt.Sprintf("Line: %d", lineStart))
+		imgui.Text(litf("Line: %d", lineStart))
 	} else {
-		imgui.Text(fmt.Sprintf("Lines: %d - %d", lineStart, lineEnd))
+		imgui.Text(litf("Lines: %d - %d", lineStart, lineEnd))
 	}
 	imgui.PopStyleColor()
 }
@@ -188,9 +188,9 @@ func (img *SdlImgui) drawCoprocSourceWarning(src *dwarf.Source) {
 		imgui.PopStyleColor()
 
 		if immediate {
-			img.imguiTooltipSimple("Emulation in 'immediate ARM execution' mode. Profiling unavailable")
+			img.imguiTooltipSimple(llit("IMMEDIATE_PROFILING_WARN"))
 		} else if src.Optimisation {
-			img.imguiTooltipSimple("Source compiled with optimisation. Some profiling results may be misleading")
+			img.imguiTooltipSimple(llit("OPTIMISED_PROFILING_WARN"))
 		}
 	}
 }

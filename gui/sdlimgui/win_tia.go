@@ -16,16 +16,12 @@
 package sdlimgui
 
 import (
-	"fmt"
-
 	"github.com/jetsetilly/gopher2600/gui/fonts"
-	"github.com/jetsetilly/gopher2600/hardware/tia/video"
 
 	"github.com/jetsetilly/imgui-go/v5"
 )
 
-const winTIAID = "TIA"
-const winTIAMenu = "TIA (Video)"
+const winTIAID = "TIA (Video)"
 
 type winTIA struct {
 	debuggerWin
@@ -38,11 +34,7 @@ type winTIA struct {
 	deepPoking bool
 
 	// widget dimensions
-	hmoveSliderWidth            float32
-	ballSizeComboDim            imgui.Vec2
-	playerSizeAndCopiesComboDim imgui.Vec2
-	missileSizeComboDim         imgui.Vec2
-	missileCopiesComboDim       imgui.Vec2
+	hmoveSliderWidth float32
 
 	// footer that appear below each tab page
 	footerHeight float32
@@ -59,10 +51,6 @@ func newWinTIA(img *SdlImgui) (window, error) {
 
 func (win *winTIA) init() {
 	win.hmoveSliderWidth = imgui.FontSize() * 16
-	win.ballSizeComboDim = imguiGetFrameDim("", video.BallSizes...)
-	win.playerSizeAndCopiesComboDim = imguiGetFrameDim("", video.PlayerSizes...)
-	win.missileSizeComboDim = imguiGetFrameDim("", video.MissileSizes...)
-	win.missileCopiesComboDim = imguiGetFrameDim("", video.MissileCopies...)
 }
 
 func (win *winTIA) id() string {
@@ -89,28 +77,28 @@ func (win *winTIA) debuggerDraw() bool {
 
 func (win *winTIA) draw() {
 	// tab-bar to switch between different "areas" of the TIA
-	imgui.BeginTabBar("")
-	if imgui.BeginTabItem("Playfield") {
+	imgui.BeginTabBar("##tiaTabBar")
+	if imgui.BeginTabItem(lab("Playfield")) {
 		win.drawPlayfield()
 		imgui.EndTabItem()
 	}
-	if imgui.BeginTabItem("Player 0") {
+	if imgui.BeginTabItem(lab("Player 0")) {
 		win.drawPlayer(0)
 		imgui.EndTabItem()
 	}
-	if imgui.BeginTabItem("Player 1") {
+	if imgui.BeginTabItem(lab("Player 1")) {
 		win.drawPlayer(1)
 		imgui.EndTabItem()
 	}
-	if imgui.BeginTabItem("Missile 0") {
+	if imgui.BeginTabItem(lab("Missile 0")) {
 		win.drawMissile(0)
 		imgui.EndTabItem()
 	}
-	if imgui.BeginTabItem("Missile 1") {
+	if imgui.BeginTabItem(lab("Missile 1")) {
 		win.drawMissile(1)
 		imgui.EndTabItem()
 	}
-	if imgui.BeginTabItem("Ball") {
+	if imgui.BeginTabItem(lab("Ball")) {
 		win.drawBall()
 		imgui.EndTabItem()
 	}
@@ -121,7 +109,7 @@ func (win *winTIA) draw() {
 		imgui.Spacing()
 		imgui.Separator()
 		imgui.Spacing()
-		imgui.Text(fmt.Sprintf("%c Changes take effect going forward and will likely not persist", fonts.GoingForward))
+		imgui.Text(iconText(lit("Changes take effect going forward and will likely not persist"), fonts.GoingForward))
 	})
 
 	win.popupPalette.draw()

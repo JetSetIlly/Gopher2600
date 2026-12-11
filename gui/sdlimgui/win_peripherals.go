@@ -31,10 +31,6 @@ type winPeripherals struct {
 	debuggerWin
 
 	img *SdlImgui
-
-	// required dimensions for controller dropdown
-	controllerComboDim imgui.Vec2
-	keyportariComboDim imgui.Vec2
 }
 
 func newWinPeripherals(img *SdlImgui) (window, error) {
@@ -46,8 +42,6 @@ func newWinPeripherals(img *SdlImgui) (window, error) {
 }
 
 func (win *winPeripherals) init() {
-	win.controllerComboDim = imguiGetFrameDim("", peripherals.AvailableRightPlayer...)
-	win.keyportariComboDim = imguiGetFrameDim("", peripherals.AvailableKeyportari...)
 }
 
 func (win *winPeripherals) id() string {
@@ -77,23 +71,37 @@ func (win *winPeripherals) debuggerDraw() bool {
 }
 
 func (win *winPeripherals) draw() {
-	imgui.AlignTextToFramePadding()
-	imgui.BeginGroup()
-	imgui.Text("Left")
-	win.drawSelection(win.img.cache.VCS.RIOT.Ports.LeftPlayer, peripherals.AvailableLeftPlayer)
-	imgui.EndGroup()
+	imgui.PushStyleVarVec2(imgui.StyleVarCellPadding, imgui.Vec2{X: 20})
+	if !imgui.BeginTable("##peripherals", 2) {
+		return
+	}
 
-	imgui.SameLine()
+	// pop cellpadding style immediately after creating table. this prevents embedded tables used
+	// for visualisation from having the same padding values
+	imgui.PopStyleVar()
 
-	imgui.BeginGroup()
-	imgui.Text("Right")
-	win.drawSelection(win.img.cache.VCS.RIOT.Ports.RightPlayer, peripherals.AvailableRightPlayer)
-	imgui.EndGroup()
+	// skipNoVisualMsg controls whether a drawPeripherals() should include the "no visualisation"
+	// message. we want the message to be shown only once (in the left column) if neither peripheral
+	// has a visualisation
+	var skipNoVisualMsg bool
 
-	imgui.Spacing()
-	imgui.Separator()
-	imgui.Spacing()
+	imgui.TableNextRow()
+	if imgui.TableNextColumn() {
+		imgui.Text(lit("Left"))
+		skipNoVisualMsg = win.drawPeripheral(win.img.cache.VCS.RIOT.Ports.LeftPlayer, peripherals.AvailableLeftPlayer, false)
+	}
 
+	if imgui.TableNextColumn() {
+		imgui.Text(lit("Right"))
+		_ = win.drawPeripheral(win.img.cache.VCS.RIOT.Ports.RightPlayer, peripherals.AvailableRightPlayer, skipNoVisualMsg)
+	}
+
+	imgui.EndTable()
+	imguiSeparator()
+	win.drawKeyportari()
+}
+
+func (win *winPeripherals) drawKeyportari() {
 	var protocol string
 	if shim, ok := win.img.cache.VCS.RIOT.Ports.LeftPlayer.(ports.PeripheralShim); ok {
 		protocol = shim.Protocol()
@@ -101,46 +109,33 @@ func (win *winPeripherals) draw() {
 		protocol = "None"
 	}
 
-	imgui.PushItemWidth(win.keyportariComboDim.X)
 	imguiLabel("Keyportari")
-	if imgui.BeginComboV("##keyportari", protocol, imgui.ComboFlagsNoArrowButton) {
+	imguiComboBox("##keyportari", lit(protocol), func() {
 		for _, s := range peripherals.AvailableKeyportari {
-			if imgui.Selectable(s) {
+			if imgui.Selectable(lit(s)) {
 				termCmd := fmt.Sprintf("KEYPORTARI %s", s)
 				win.img.term.pushCommand(termCmd)
 			}
 		}
-		imgui.EndCombo()
-	}
-	imgui.PopItemWidth()
-
-	imgui.Spacing()
-	imgui.Separator()
-	imgui.Spacing()
-
-	x, ok := win.drawPeripheral(false, true)
-	imgui.SameLineV(x+imgui.CurrentStyle().ItemSpacing().X*4, 0.0)
-	_, _ = win.drawPeripheral(true, ok)
+	})
 }
 
-func (win *winPeripherals) drawSelection(p ports.Peripheral, periphList []string) {
-	imgui.PushItemWidth(win.controllerComboDim.X)
-	if imgui.BeginComboV(fmt.Sprintf("##controllers_%v", p.PortID()), string(p.ID()), imgui.ComboFlagsNoArrowButton) {
+func (win *winPeripherals) drawPeripheral(p ports.Peripheral, periphList []string, noVisualisation bool) bool {
+	periph := string(p.ID())
+	imguiComboBox(fmt.Sprintf("##controllers_%v", p.PortID()), lit(periph), func() {
 		for _, s := range periphList {
-			if imgui.Selectable(s) {
+			if imgui.Selectable(lit(s)) {
 				termCmd := fmt.Sprintf("PERIPHERAL %s %s", p.PortID(), s)
 				win.img.term.pushCommand(termCmd)
 			}
 		}
-
-		imgui.EndCombo()
-	}
-	imgui.PopItemWidth()
+	})
+	return win.drawVisualisation(p.PortID() == plugging.PortRight, noVisualisation)
 }
 
 // drawNoVisualisation indicates that the "no visualisation" message should be printed if no
 // suitable visualisation is available
-func (win *winPeripherals) drawPeripheral(right bool, drawNoVisualisation bool) (float32, bool) {
+func (win *winPeripherals) drawVisualisation(right bool, noVisualisation bool) bool {
 	x := imgui.CursorScreenPos().X
 
 	var p ports.Peripheral
@@ -163,6 +158,12 @@ func (win *winPeripherals) drawPeripheral(right bool, drawNoVisualisation bool) 
 	}
 
 	switch p.ID() {
+	default:
+		if !noVisualisation {
+			imgui.Text(lit("no visualisation"))
+			return true
+		}
+
 	case plugging.PeriphStick, plugging.PeriphGamepad:
 		var axis [4]bool
 		var fire bool
@@ -246,13 +247,7 @@ func (win *winPeripherals) drawPeripheral(right bool, drawNoVisualisation bool) 
 
 			imgui.EndTable()
 		}
-		return x, true
 	}
 
-	if drawNoVisualisation {
-		imgui.Text("no visualisation")
-		return x, false
-	}
-
-	return 0, false
+	return false
 }

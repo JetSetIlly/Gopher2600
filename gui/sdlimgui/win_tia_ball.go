@@ -109,10 +109,9 @@ func (win *winTIA) drawBall() {
 
 	// ctrlpf, size selector and drawing info
 	imgui.BeginGroup()
-	imgui.PushItemWidth(win.ballSizeComboDim.X)
-	if imgui.BeginComboV("##ballsize", video.BallSizes[ball.Size], imgui.ComboFlagsNoArrowButton) {
-		for k := range video.BallSizes {
-			if imgui.Selectable(video.BallSizes[k]) {
+	if imgui.BeginComboV("##ballsize", lit(video.BallSizes[ball.Size]), imgui.ComboFlagsNoArrowButton) {
+		for k, l := range video.BallSizes {
+			if imgui.Selectable(lit(l)) {
 				v := uint8(k) // being careful about scope
 				win.img.dbg.PushFunction(func() {
 					realBall := win.img.dbg.VCS().TIA.Video.Ball
@@ -124,7 +123,6 @@ func (win *winTIA) drawBall() {
 
 		imgui.EndCombo()
 	}
-	imgui.PopItemWidth()
 
 	imgui.SameLine()
 	imguiLabel("CTRLPF")
@@ -147,7 +145,7 @@ func (win *winTIA) drawBall() {
 		if ball.Enclockifier.SecondHalf {
 			s.WriteString("(2nd half)")
 		}
-		s.WriteString(fmt.Sprintf(" [%d]", ball.Enclockifier.Ticks))
+		fmt.Fprintf(&s, " [%d]", ball.Enclockifier.Ticks)
 	}
 	imgui.SameLine()
 	imgui.Text(s.String())
@@ -158,7 +156,8 @@ func (win *winTIA) drawBall() {
 
 	// horizontal positioning
 	imgui.BeginGroup()
-	imgui.Text(fmt.Sprintf("Last reset at clock %03d. Draws at clock %03d", ball.ResetPixel, ball.HmovedPixel))
+	imgui.Text(litf("Last reset at clock %03d", ball.ResetPixel) + ". " +
+		litf("First copy draws at clock %03d", ball.HmovedPixel))
 	if ball.MoreHMOVE {
 		imgui.SameLine()
 		imgui.Text("[currently moving]")

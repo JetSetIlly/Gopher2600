@@ -160,7 +160,7 @@ var jetBrainsMono []byte
 var JetBrainsMono FontSpec = FontSpec{
 	Data: jetBrainsMono,
 	Min:  '\u0003',
-	Max:  '\u00ff',
+	Max:  '\u02ff',
 }
 
 //go:embed "JetBrainsMono-Bold.ttf"
@@ -169,7 +169,7 @@ var jetBrainsMonoBold []byte
 var JetBrainsMonoBold FontSpec = FontSpec{
 	Data: jetBrainsMonoBold,
 	Min:  '\u0003',
-	Max:  '\u00ff',
+	Max:  '\u02ff',
 }
 
 var JetBrainsMonoBold_ReducedRange FontSpec = FontSpec{

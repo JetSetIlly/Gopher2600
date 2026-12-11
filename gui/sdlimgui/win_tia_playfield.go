@@ -38,7 +38,7 @@ func (win *winTIA) drawPlayfield() {
 	// selection in palette, missile color is changed too
 	imgui.BeginGroup()
 
-	imguiLabel("Foreground")
+	imguiLabel(lit("Foreground"))
 	fgCol := playfield.ForegroundColor
 	if win.img.imguiTVColourSwatch(fgCol, 0.75) {
 		win.popupPalette.request(&fgCol, func() {
@@ -54,7 +54,7 @@ func (win *winTIA) drawPlayfield() {
 	imgui.SameLine()
 
 	// background color indicator. when clicked popup palette is requested
-	imguiLabel("Background")
+	imguiLabel(lit("Background"))
 	bgCol := playfield.BackgroundColor
 	if win.img.imguiTVColourSwatch(bgCol, 0.75) {
 		win.popupPalette.request(&bgCol, func() {
@@ -71,7 +71,7 @@ func (win *winTIA) drawPlayfield() {
 
 	// playfield control bits
 	imgui.BeginGroup()
-	imguiLabel("Reflected")
+	imguiLabel(lit("Reflected"))
 	ref := playfield.Reflected
 	if imgui.Checkbox("##reflected", &ref) {
 		win.img.dbg.PushFunction(func() {
@@ -84,7 +84,7 @@ func (win *winTIA) drawPlayfield() {
 		})
 	}
 	imgui.SameLine()
-	imguiLabel("Scoremode")
+	imguiLabel(lit("Scoremode"))
 	sm := playfield.Scoremode
 	if imgui.Checkbox("##scoremode", &sm) {
 		win.img.dbg.PushFunction(func() {
@@ -97,7 +97,7 @@ func (win *winTIA) drawPlayfield() {
 		})
 	}
 	imgui.SameLine()
-	imguiLabel("Priority")
+	imguiLabel(lit("Priority"))
 	pri := playfield.Priority
 	if imgui.Checkbox("##priority", &pri) {
 		win.img.dbg.PushFunction(func() {
@@ -219,7 +219,7 @@ func (win *winTIA) drawPlayfield() {
 
 	// playfield data for the scanline
 	imgui.BeginGroup()
-	imguiLabel("Scanline")
+	imguiLabel(lit("Scanline"))
 
 	seq = newDrawlistSequence(imgui.Vec2{X: imgui.FrameHeight() * 0.5, Y: imgui.FrameHeight()}, false)
 
@@ -263,7 +263,7 @@ func (win *winTIA) drawPlayfield() {
 	if playfield.Scoremode {
 		imgui.Spacing()
 		imgui.Spacing()
-		imgui.Text("(the scoremode flag affects the color of the playfield)")
+		imgui.Text(lit("(the scoremode flag affects the color of the playfield)"))
 	}
 }
 

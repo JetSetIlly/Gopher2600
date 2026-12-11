@@ -25,7 +25,7 @@ import (
 func (win *winPrefs) drawTIARev() {
 	imgui.Spacing()
 
-	if imgui.BeginTableV("tiaRevisions", 2, imgui.TableFlagsBordersInnerV, imgui.Vec2{}, 1.0) {
+	if imgui.BeginTableV("##tiaRevisions", 2, imgui.TableFlagsBordersInnerV, imgui.Vec2{}, 1.0) {
 		imgui.TableNextRow()
 		imgui.TableNextColumn()
 
@@ -48,7 +48,7 @@ func (win *winPrefs) drawTIARevTooltip(bug revision.Bug) {
 
 func (win *winPrefs) drawLateGRPx() {
 	imgui.Spacing()
-	imgui.Text("Late VDEL gfx")
+	imgui.Text(lit("Late VDEL gfx"))
 	imgui.Spacing()
 	a := win.img.dbg.VCS().Env.Prefs.Revision.LateVDELGRP0.Get().(bool)
 	if imgui.Checkbox("GRP0", &a) {
@@ -69,10 +69,10 @@ func (win *winPrefs) drawLateGRPx() {
 
 func (win *winPrefs) drawRESPxUnderHMOVE() {
 	imgui.Spacing()
-	imgui.Text("RESPx under HMOVE")
+	imgui.Text(lit("RESPx under HMOVE"))
 	imgui.Spacing()
 	a := win.img.dbg.VCS().Env.Prefs.Revision.LateRESPx.Get().(bool)
-	if imgui.Checkbox("Late RESPx", &a) {
+	if imgui.Checkbox(lit("Late RESPx"), &a) {
 		win.img.dbg.PushFunction(func() {
 			win.img.dbg.VCS().Env.Prefs.Revision.LateRESPx.Set(a)
 		})
@@ -80,7 +80,7 @@ func (win *winPrefs) drawRESPxUnderHMOVE() {
 	win.drawTIARevTooltip(revision.LateRESPx)
 
 	b := win.img.dbg.VCS().Env.Prefs.Revision.EarlyScancounter.Get().(bool)
-	if imgui.Checkbox("Early Scancounter", &b) {
+	if imgui.Checkbox(lit("Early Scancounter"), &b) {
 		win.img.dbg.PushFunction(func() {
 			win.img.dbg.VCS().Env.Prefs.Revision.EarlyScancounter.Set(b)
 		})
@@ -90,7 +90,7 @@ func (win *winPrefs) drawRESPxUnderHMOVE() {
 
 func (win *winPrefs) drawLatePlayfield() {
 	imgui.Spacing()
-	imgui.Text("Late Playfield")
+	imgui.Text(lit("Late Playfield"))
 	imgui.Spacing()
 	a := win.img.dbg.VCS().Env.Prefs.Revision.LatePFx.Get().(bool)
 	if imgui.Checkbox("PFx", &a) {
@@ -101,7 +101,7 @@ func (win *winPrefs) drawLatePlayfield() {
 	win.drawTIARevTooltip(revision.LatePFx)
 
 	b := win.img.dbg.VCS().Env.Prefs.Revision.LateColor.Get().(bool)
-	if imgui.Checkbox("Colour", &b) {
+	if imgui.Checkbox(lit("Colour"), &b) {
 		win.img.dbg.PushFunction(func() {
 			win.img.dbg.VCS().Env.Prefs.Revision.LateColor.Set(b)
 		})
@@ -111,10 +111,10 @@ func (win *winPrefs) drawLatePlayfield() {
 
 func (win *winPrefs) drawLostMOTCK() {
 	imgui.Spacing()
-	imgui.Text("Lost MOTCK")
+	imgui.Text(lit("Lost MOTCK"))
 	imgui.Spacing()
 	a := win.img.dbg.VCS().Env.Prefs.Revision.LostMOTCK.Get().(bool)
-	if imgui.Checkbox("Players/Missiles/Ball", &a) {
+	if imgui.Checkbox(lit("Players/Missiles/Ball"), &a) {
 		win.img.dbg.PushFunction(func() {
 			win.img.dbg.VCS().Env.Prefs.Revision.LostMOTCK.Set(a)
 		})
@@ -127,7 +127,7 @@ func (win *winPrefs) drawLateRESPx() {
 	imgui.Text("RESPx")
 	imgui.Spacing()
 	a := win.img.dbg.VCS().Env.Prefs.Revision.RESPxHBLANK.Get().(bool)
-	if imgui.Checkbox("HBLANK threshold", &a) {
+	if imgui.Checkbox(lit("HBLANK threshold"), &a) {
 		win.img.dbg.PushFunction(func() {
 			win.img.dbg.VCS().Env.Prefs.Revision.RESPxHBLANK.Set(a)
 		})

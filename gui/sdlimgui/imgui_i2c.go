@@ -22,10 +22,9 @@ import (
 	"github.com/jetsetilly/imgui-go/v5"
 )
 
-func drawI2C(A i2c.Trace, B i2c.Trace, dim imgui.Vec2, cols *imguiColors, tips tooltips) {
+func drawI2C(A i2c.Trace, B i2c.Trace, dim imgui.Vec2, cols *imguiColors, tips tooltips) error {
 	if len(A.Activity) != len(B.Activity) {
-		imgui.Text("ERROR: SCL and SDA trace lengths must be the same length")
-		return
+		return fmt.Errorf("SCL and SDA trace lengths must be the same length")
 	}
 	traceLength := len(A.Activity)
 
@@ -68,15 +67,17 @@ func drawI2C(A i2c.Trace, B i2c.Trace, dim imgui.Vec2, cols *imguiColors, tips t
 		i := int((x-xpad)/(plotWidth+gap)) + origin
 		if i > 0 && i < traceLength {
 			if A.Activity[i] {
-				imguiColorLabel(fmt.Sprintf("%s high", A.Label), cols.I2COscA)
+				imguiColorLabel(litf("%s high", A.Label), cols.I2COscA)
 			} else {
-				imguiColorLabel(fmt.Sprintf("%s low", A.Label), cols.I2COscA)
+				imguiColorLabel(litf("%s low", A.Label), cols.I2COscA)
 			}
 			if B.Activity[i] {
-				imguiColorLabel(fmt.Sprintf("%s high", B.Label), cols.I2COscB)
+				imguiColorLabel(litf("%s high", B.Label), cols.I2COscB)
 			} else {
-				imguiColorLabel(fmt.Sprintf("%s low", B.Label), cols.I2COscB)
+				imguiColorLabel(litf("%s low", B.Label), cols.I2COscB)
 			}
 		}
 	}, true)
+
+	return nil
 }

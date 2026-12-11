@@ -205,19 +205,19 @@ func (fz *fuzzyFilter) draw(label string, choices any, onChange func(int), allow
 		switch len(fz.matches) {
 		case 0:
 			if !allowEmptyFilter {
-				imgui.Text("no matches")
+				imgui.Text(lit("no matches"))
 			} else {
 				switch choices := choices.(type) {
 				case []string:
-					imgui.Text(fmt.Sprintf("%d entries", len(choices)))
+					imgui.Text(litf("%d entries", len(choices)))
 				case fuzzy.Source:
-					imgui.Text(fmt.Sprintf("%d entries", choices.Len()))
+					imgui.Text(litf("%d entries", choices.Len()))
 				}
 			}
 		case 1:
-			imgui.Text("1 match")
+			imgui.Text(lit("one match"))
 		default:
-			imgui.Text(fmt.Sprintf("%d matches", len(fz.matches)))
+			imgui.Text(litf("%d matches", len(fz.matches)))
 		}
 	}
 

@@ -24,7 +24,7 @@ import (
 )
 
 const winCartStaticID = "Static Areas"
-const winCartStaticPopupID = "winCartStaticPopupID"
+const winCartStaticPopupID = "##winCartStaticPopupID"
 
 type winCartStatic struct {
 	debuggerWin
@@ -64,8 +64,7 @@ func (win *winCartStatic) debuggerDraw() bool {
 	imgui.SetNextWindowSizeV(imgui.Vec2{X: 468, Y: 552}, imgui.ConditionFirstUseEver)
 	win.img.setReasonableWindowConstraints()
 
-	title := fmt.Sprintf("%s %s", win.img.cache.VCS.Mem.Cart.ID(), winCartStaticID)
-	if imgui.BeginV(win.debuggerID(title), &win.debuggerOpen, imgui.WindowFlagsHorizontalScrollbar) {
+	if imgui.BeginV(win.debuggerID(winCartStaticID), &win.debuggerOpen, imgui.WindowFlagsHorizontalScrollbar) {
 		win.draw(static)
 
 		// popup menu on right mouse button
@@ -74,14 +73,14 @@ func (win *winCartStatic) debuggerDraw() bool {
 		}
 
 		if imgui.BeginPopup(winCartStaticPopupID) {
-			imgui.Text("Dump to file")
+			imgui.Text(lit("Dump to file"))
 			imgui.Spacing()
 			imgui.Separator()
 			imgui.Spacing()
-			if imgui.Selectable(fmt.Sprintf("Current area '%s'", win.selectedArea)) {
+			if imgui.Selectable(litf("Current area '%s'", win.selectedArea)) {
 				win.img.term.pushCommand(fmt.Sprintf("COPROC MEM DUMP %s", win.selectedArea))
 			}
-			if imgui.Selectable("All areas") {
+			if imgui.Selectable(lit("All areas")) {
 				win.img.term.pushCommand("COPROC MEM DUMP")
 			}
 			imgui.EndPopup()
@@ -109,13 +108,13 @@ func (win *winCartStatic) draw(static mapper.CartStatic) {
 
 	drawHeader := func(seg mapper.CartStaticSegment) {
 		imgui.Spacing()
-		imgui.Text("Origin:")
+		imgui.Text(lit("Origin"))
 		imgui.SameLine()
 		imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.CoProcVariablesAddress)
 		imgui.Text(fmt.Sprintf("%08x", seg.Origin))
 		imgui.PopStyleColor()
 		imgui.SameLineV(0, 20)
-		imgui.Text("Memtop:")
+		imgui.Text(lit("Memtop"))
 		imgui.SameLine()
 		imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.CoProcVariablesAddress)
 		imgui.Text(fmt.Sprintf("%08x", seg.Memtop))
@@ -208,7 +207,7 @@ func (win *winCartStatic) draw(static mapper.CartStatic) {
 						})
 					}
 
-					win.img.drawByteGrid("cartStaticByteGrid", byteGridConfig{
+					win.img.drawByteGrid("##cartStaticByteGrid", byteGridConfig{
 						origin: seg.Origin,
 						data:   currData,
 						diff:   compData,
@@ -221,7 +220,7 @@ func (win *winCartStatic) draw(static mapper.CartStatic) {
 		}
 	}
 
-	imgui.BeginTabBar("")
+	imgui.BeginTabBar("##cartStaticTabBar")
 	for _, seg := range static.Segments() {
 		// skip any segments that are empty for whatever reason
 		if seg.Origin == seg.Memtop && len(seg.SubSegments) == 0 {
@@ -232,11 +231,11 @@ func (win *winCartStatic) draw(static mapper.CartStatic) {
 			win.selectedArea = seg.Name
 			if len(seg.SubSegments) == 0 {
 				drawHeader(seg)
-				imgui.BeginChildV("cartstatic", imgui.Vec2{X: 0, Y: imguiRemainingWinHeight()}, false, 0)
+				imgui.BeginChildV("##cartstatic", imgui.Vec2{X: 0, Y: imguiRemainingWinHeight()}, false, 0)
 				drawSegment(seg)
 				imgui.EndChild()
 			} else {
-				imgui.BeginChildV("cartstatic", imgui.Vec2{X: 0, Y: imguiRemainingWinHeight()}, false, 0)
+				imgui.BeginChildV("##cartstatic", imgui.Vec2{X: 0, Y: imguiRemainingWinHeight()}, false, 0)
 				for _, sub := range seg.SubSegments {
 					if imgui.CollapsingHeader(sub.Name) {
 						drawHeader(sub)

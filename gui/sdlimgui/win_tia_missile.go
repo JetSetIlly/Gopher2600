@@ -62,7 +62,7 @@ func (win *winTIA) drawMissile(num int) {
 	imgui.Spacing()
 
 	imgui.BeginGroup()
-	imguiLabel("Colour")
+	imguiLabel(lit("Colour"))
 	col := missile.Color
 	if win.img.imguiTVColourSwatch(col, 0.75) {
 		win.popupPalette.request(&col, func() {
@@ -74,7 +74,7 @@ func (win *winTIA) drawMissile(num int) {
 	}
 
 	imgui.SameLine()
-	imguiLabel("Reset-to-Player")
+	imguiLabel(lit("Reset-to-Player"))
 	r2p := missile.ResetToPlayer
 	if imgui.Checkbox("##resettoplayer", &r2p) {
 		win.img.dbg.PushFunction(func() {
@@ -83,7 +83,7 @@ func (win *winTIA) drawMissile(num int) {
 	}
 
 	imgui.SameLine()
-	imguiLabel("Enabled")
+	imguiLabel(lit("Enabled"))
 	enb := missile.Enabled
 	if imgui.Checkbox("##enabled", &enb) {
 		win.img.dbg.PushFunction(func() {
@@ -97,7 +97,7 @@ func (win *winTIA) drawMissile(num int) {
 
 	// hmove value and slider
 	imgui.BeginGroup()
-	imguiLabel("HMOVE")
+	imguiLabel(lit("HMOVE"))
 	imgui.SameLine()
 	hmove := fmt.Sprintf("%01x", missile.Hmove)
 	if imguiHexInput("##hmove", 1, &hmove) {
@@ -124,10 +124,9 @@ func (win *winTIA) drawMissile(num int) {
 
 	// nusiz
 	imgui.BeginGroup()
-	imgui.PushItemWidth(win.missileCopiesComboDim.X)
-	if imgui.BeginComboV("##missilecopies", video.MissileCopies[missile.Copies], imgui.ComboFlagsNoArrowButton) {
-		for k := range video.MissileCopies {
-			if imgui.Selectable(video.MissileCopies[k]) {
+	if imgui.BeginComboV("##missilecopies", lit(video.MissileCopies[missile.Copies]), imgui.ComboFlagsNoArrowButton) {
+		for k, l := range video.MissileCopies {
+			if imgui.Selectable(lit(l)) {
 				v := uint8(k) // being careful about scope
 				win.img.dbg.PushFunction(func() {
 					realMissile().Copies = v
@@ -138,13 +137,11 @@ func (win *winTIA) drawMissile(num int) {
 
 		imgui.EndCombo()
 	}
-	imgui.PopItemWidth()
 
 	imgui.SameLine()
-	imgui.PushItemWidth(win.missileSizeComboDim.X)
-	if imgui.BeginComboV("##missilesize", video.MissileSizes[missile.Size], imgui.ComboFlagsNoArrowButton) {
-		for k := range video.MissileSizes {
-			if imgui.Selectable(video.MissileSizes[k]) {
+	if imgui.BeginComboV("##missilesize", lit(video.MissileSizes[missile.Size]), imgui.ComboFlagsNoArrowButton) {
+		for k, l := range video.MissileSizes {
+			if imgui.Selectable(lit(l)) {
 				v := uint8(k) // being careful about scope
 				win.img.dbg.PushFunction(func() {
 					realMissile().Size = v
@@ -155,7 +152,6 @@ func (win *winTIA) drawMissile(num int) {
 
 		imgui.EndCombo()
 	}
-	imgui.PopItemWidth()
 
 	imgui.SameLine()
 	imguiLabel("NUSIZ")
@@ -171,19 +167,21 @@ func (win *winTIA) drawMissile(num int) {
 
 	s := strings.Builder{}
 	if missile.Enclockifier.Active {
-		s.WriteString("drawing ")
+		s.WriteString(lit("drawing"))
+		s.WriteString(" ")
 		if missile.Enclockifier.SecondHalf {
-			s.WriteString("2nd half of ")
+			s.WriteString(lit("2nd half of"))
+			s.WriteString(" ")
 		}
 		switch missile.Enclockifier.Cpy {
 		case 0:
-			s.WriteString("1st copy")
+			s.WriteString(lit("1st copy"))
 		case 1:
-			s.WriteString("2nd copy")
+			s.WriteString(lit("2nd copy"))
 		case 2:
-			s.WriteString("3rd copy")
+			s.WriteString(lit("3rd copy"))
 		}
-		s.WriteString(fmt.Sprintf(" [%d]", missile.Enclockifier.Ticks))
+		fmt.Fprintf(&s, " [%d]", missile.Enclockifier.Ticks)
 	}
 	imgui.SameLine()
 	imgui.Text(s.String())
@@ -194,10 +192,11 @@ func (win *winTIA) drawMissile(num int) {
 
 	// horizontal positioning
 	imgui.BeginGroup()
-	imgui.Text(fmt.Sprintf("Last reset at clock %03d. First copy draws at clock %03d", missile.ResetPixel, missile.HmovedPixel))
+	imgui.Text(litf("Last reset at clock %03d", missile.ResetPixel) + ". " +
+		litf("First copy draws at clock %03d", missile.HmovedPixel))
 	if missile.MoreHMOVE {
 		imgui.SameLine()
-		imgui.Text("[currently moving]")
+		imgui.Text(lit("[currently moving]"))
 	}
 	imgui.EndGroup()
 }

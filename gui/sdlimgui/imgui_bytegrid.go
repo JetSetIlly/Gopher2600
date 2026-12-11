@@ -73,10 +73,10 @@ func (img *SdlImgui) drawByteGrid(id string, cfg byteGridConfig) {
 
 		// set up columns
 		width := imguiTextWidth(addressLength - 1)
-		imgui.TableSetupColumnV(fmt.Sprintf("%p_column0", cfg.data), imgui.TableColumnFlagsNone, width, 0)
+		imgui.TableSetupColumnV(fmt.Sprintf("##%p_column0", cfg.data), imgui.TableColumnFlagsNone, width, 0)
 		width = imguiTextWidth(2)
 		for i := 1; i < numColumns+1; i++ {
-			imgui.TableSetupColumnV(fmt.Sprintf("%p_column%d", cfg.data, i), imgui.TableColumnFlagsNone, width, 0)
+			imgui.TableSetupColumnV(fmt.Sprintf("##%p_column%d", cfg.data, i), imgui.TableColumnFlagsNone, width, 0)
 		}
 
 		// header row
@@ -200,7 +200,7 @@ func (img *SdlImgui) drawByteGrid(id string, cfg byteGridConfig) {
 							imgui.Separator()
 							imgui.Spacing()
 						}
-						imguiColorLabel(fmt.Sprintf("previously $%02x, now $%02x", cfg.diff[idx], b), img.cols.ValueDiff)
+						imguiColorLabel(litf("previously $%02x, now $%02x", cfg.diff[idx], b), img.cols.ValueDiff)
 					}, true)
 				}
 

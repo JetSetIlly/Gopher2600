@@ -214,7 +214,7 @@ func (win *winDisasm) drawSequential(currBank banking.Information) {
 	}
 
 	if !win.img.dbg.Disasm.BorrowDisasm(render) {
-		imgui.Text("disassembling...")
+		imgui.Text(lit("disassembling..."))
 		return
 	}
 
@@ -237,8 +237,8 @@ func (win *winDisasm) drawBankSelection(currBank banking.Information) {
 
 		bankWidth := imgui.ContentRegionAvail().X - imgui.CurrentStyle().ItemSpacing().X*float32(numColumns)
 		bankWidth -= win.widthScrollToCurrent
-		imgui.TableSetupColumnV("scroll", imgui.TableColumnFlagsNone, win.widthScrollToCurrent, 0)
-		imgui.TableSetupColumnV("bank", imgui.TableColumnFlagsNone, bankWidth, 1)
+		imgui.TableSetupColumnV("##scroll", imgui.TableColumnFlagsNone, win.widthScrollToCurrent, 0)
+		imgui.TableSetupColumnV("##bank", imgui.TableColumnFlagsNone, bankWidth, 1)
 
 		imgui.TableNextRow()
 
@@ -254,12 +254,12 @@ func (win *winDisasm) drawBankSelection(currBank banking.Information) {
 			} else {
 				win.img.imguiTooltip(func() {
 					if currBank.ExecutingCoprocessor {
-						imgui.Text("Scroll to 6507 resume address")
+						imgui.Text(lit("Scroll to 6507 resume address"))
 					} else {
 						if currBank.NonCart {
-							imgui.Text("Non-Cartridge execution. No disassembly.")
+							imgui.Text(lit("Non-Cartridge execution. No disassembly."))
 						} else {
-							imgui.Text("Scroll to PC address")
+							imgui.Text(lit("Scroll to PC address"))
 							imgui.SameLine()
 							imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.DisasmAddress)
 							imgui.Text(fmt.Sprintf("$%04x", win.img.cache.VCS.CPU.PC.Address()))
@@ -267,7 +267,7 @@ func (win *winDisasm) drawBankSelection(currBank banking.Information) {
 
 							if win.img.cache.VCS.Mem.Cart.NumBanks() > 1 {
 								imgui.SameLine()
-								imgui.Text("bank")
+								imgui.Text(lit("bank"))
 								imgui.SameLine()
 								imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.DisasmBank)
 								imgui.Text(currBank.String())
@@ -284,17 +284,17 @@ func (win *winDisasm) drawBankSelection(currBank banking.Information) {
 		comboPreview := ""
 		switch win.filter {
 		case filterBank:
-			comboPreview = fmt.Sprintf("Viewing bank %d", win.selectedBank)
+			comboPreview = concat(lit("Viewing"), litf("bank %d", win.selectedBank))
 		case filterCPUBug:
-			comboPreview = fmt.Sprintf("Viewing %c CPU Bugs", fonts.CPUBug)
+			comboPreview = concat(lit("Viewing"), iconText(lit("CPU Bugs"), fonts.CPUBug))
 		case filterPageFault:
-			comboPreview = fmt.Sprintf("Viewing %c Page Faults", fonts.PageFault)
+			comboPreview = concat(lit("Viewing"), iconText(lit("Page Faults"), fonts.PageFault))
 		}
 
 		imgui.PushItemWidth(imgui.ContentRegionAvail().X)
 		if imgui.BeginComboV("##filter", comboPreview, imgui.ComboFlagsHeightLargest) {
 			for n := 0; n < win.img.cache.VCS.Mem.Cart.NumBanks(); n++ {
-				if imgui.Selectable(fmt.Sprintf("View bank %d", n)) {
+				if imgui.Selectable(concat(lit("View"), litf("bank %d", n))) {
 					win.filter = filterBank
 
 					// if a new bank has been selected then update scroll
@@ -314,13 +314,13 @@ func (win *winDisasm) drawBankSelection(currBank banking.Information) {
 			imgui.Separator()
 			imgui.Spacing()
 
-			if imgui.Selectable(fmt.Sprintf("View %c CPU Bugs", fonts.CPUBug)) {
+			if imgui.Selectable(concat(lit("View"), iconText(lit("CPU Bugs"), fonts.CPUBug))) {
 				win.filter = filterCPUBug
 			}
 
 			imgui.Spacing()
 
-			if imgui.Selectable(fmt.Sprintf("View %c Page Faults", fonts.PageFault)) {
+			if imgui.Selectable(concat(lit("View"), iconText(lit("Page Faults"), fonts.PageFault))) {
 				win.filter = filterPageFault
 			}
 
@@ -383,7 +383,7 @@ func (win *winDisasm) drawBank(addr uint16, currBank banking.Information) {
 	}
 
 	if !win.img.dbg.Disasm.BorrowDisasm(render) {
-		imgui.Text("disassembling...")
+		imgui.Text(lit("disassembling..."))
 	}
 }
 
@@ -394,7 +394,7 @@ func (win *winDisasm) drawOptionsBar(currBank banking.Information) {
 		imgui.Separator()
 		imgui.Spacing()
 
-		if imgui.Checkbox("Follow CPU", &win.followCPU) {
+		if imgui.Checkbox(lit("Follow CPU"), &win.followCPU) {
 			if win.followCPU {
 				win.scroll.active = numScrollFrames
 				win.selectedBank = currBank.Number
@@ -403,14 +403,14 @@ func (win *winDisasm) drawOptionsBar(currBank banking.Information) {
 
 		imgui.SameLineV(0, 15)
 		win.usingColor = win.img.prefs.disasmColour.Get().(bool)
-		if imgui.Checkbox("Use Colour", &win.usingColor) {
+		if imgui.Checkbox(lit("Use Colour"), &win.usingColor) {
 			win.img.prefs.disasmColour.Set(win.usingColor)
 		}
 
 		if !currBank.Sequential {
 			imgui.SameLineV(0, 15)
 			win.sequential = win.img.prefs.disasmSequential.Get().(bool)
-			if imgui.Checkbox("Show Sequential", &win.sequential) {
+			if imgui.Checkbox(lit("Show Sequential"), &win.sequential) {
 				win.img.prefs.disasmSequential.Set(win.sequential)
 
 				// scroll to the correct position in the disasm list when sequential option changes
@@ -424,7 +424,7 @@ func (win *winDisasm) drawOptionsBar(currBank banking.Information) {
 		imgui.SameLineV(0, 15)
 		drawDisabled(!currBank.Sequential && !win.sequential, func() {
 			win.groupByScanline = win.img.prefs.disasmGroupScanlines.Get().(bool)
-			if imgui.Checkbox("Group by Scanline", &win.groupByScanline) {
+			if imgui.Checkbox(lit("Group by Scanline"), &win.groupByScanline) {
 				win.img.prefs.disasmGroupScanlines.Set(win.groupByScanline)
 			}
 		})
@@ -434,12 +434,12 @@ func (win *winDisasm) drawOptionsBar(currBank banking.Information) {
 			imgui.SameLineV(0, 15)
 			imgui.AlignTextToFramePadding()
 			imgui.Text(string(fonts.CoProcExecution))
-			win.img.imguiTooltipSimple("Coprocessor is executing")
+			win.img.imguiTooltipSimple(lit("Coprocessor is executing"))
 		} else if currBank.NonCart {
 			imgui.SameLineV(0, 15)
 			imgui.AlignTextToFramePadding()
 			imgui.Text(string(fonts.NonCartExecution))
-			win.img.imguiTooltipSimple("Executing non-cartridge addresses!")
+			win.img.imguiTooltipSimple(lit("Executing non-cartridge addresses!"))
 		}
 	})
 }
@@ -459,9 +459,9 @@ func (win *winDisasm) drawEntries(id string, entries []*disassembly.Entry, curre
 	if len(entries) == 0 {
 		imgui.Spacing()
 		if currBank.NonCart {
-			imgui.Text("Executing non-cartridge addresses!")
+			imgui.Text(lit("Executing non-cartridge addresses!"))
 		} else {
-			imgui.Text("Nothing in disassembly yet")
+			imgui.Text(lit("Nothing in disassembly yet"))
 		}
 		return
 	}
@@ -545,11 +545,11 @@ func (win *winDisasm) drawEntries(id string, entries []*disassembly.Entry, curre
 					imgui.Spacing()
 					imgui.Text(fmt.Sprintf("%c %s", fonts.Label, lbl))
 				}
-				if imgui.BeginTableV("disasmtooltip", 4, imgui.TableFlagsBordersInner, imgui.Vec2{}, 0) {
-					imgui.TableSetupColumn("Bytecode")
-					imgui.TableSetupColumn("Address")
-					imgui.TableSetupColumn("Operator")
-					imgui.TableSetupColumn("Operand")
+				if imgui.BeginTableV("##disasmtooltip", 4, imgui.TableFlagsBordersInner, imgui.Vec2{}, 0) {
+					imgui.TableSetupColumn(lit("Bytecode"))
+					imgui.TableSetupColumn(lit("Address"))
+					imgui.TableSetupColumn(lit("Operator"))
+					imgui.TableSetupColumn(lit("Operand"))
 					imgui.TableHeadersRow()
 					imgui.TableNextRow()
 					imgui.TableNextColumn()
@@ -568,18 +568,18 @@ func (win *winDisasm) drawEntries(id string, entries []*disassembly.Entry, curre
 					imgui.Text(string(fonts.Breakpoint))
 					imgui.PopStyleColor()
 					imgui.SameLine()
-					imgui.Textf("breakpoint on %s", entries[i].Address)
+					imgui.Text(litf("breakpoint on %s", entries[i].Address))
 				}
 				if current == i && currBank.ExecutingCoprocessor {
 					imgui.Spacing()
-					draw(fmt.Sprintf("%c coprocessor executing", fonts.CoProcExecution), win.img.cols.DisasmNotes)
+					draw(iconText(lit("%c coprocessor executing"), fonts.CoProcExecution), win.img.cols.DisasmNotes)
 				}
 				if entries[i].Level < disassembly.EntryLevelExecuted {
 					imgui.Spacing()
-					draw("never been executed", win.img.cols.DisasmNotes)
+					draw(lit("never been executed"), win.img.cols.DisasmNotes)
 				} else {
 					imgui.Spacing()
-					draw(fmt.Sprintf("last took %s cycles", entries[i].Cycles()), win.img.cols.DisasmCycles)
+					draw(litf("last took %s cycles", entries[i].Cycles()), win.img.cols.DisasmCycles)
 
 					imgui.Spacing()
 					imgui.Separator()

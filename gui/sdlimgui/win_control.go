@@ -63,7 +63,7 @@ func (win *winControl) debuggerDraw() bool {
 	imgui.SetNextWindowPosV(imgui.Vec2{X: 699, Y: 45}, imgui.ConditionFirstUseEver, imgui.Vec2{X: 0, Y: 0})
 	imgui.SetNextWindowSize(imgui.Vec2{X: imguiTextWidth(36), Y: -1})
 	if imgui.BeginV(win.debuggerID(win.id()), &win.debuggerOpen, imgui.WindowFlagsNone) {
-		win.setFrameAmount(win.img.prefs.frameStepCount.Get().(int))
+		win.setFrameAmount(win.img.prefs.frameStepCount.Get().(int), false)
 		win.draw()
 	}
 
@@ -93,41 +93,39 @@ func (win *winControl) draw() {
 func (win *winControl) drawRunButton() {
 	dim := imgui.Vec2{X: imguiRemainingWinWidth(), Y: imgui.FrameHeight()}
 	if win.img.dbg.State() == govern.Running {
-		if imguiColourButton(win.img.cols.False, fmt.Sprintf("%c Halt", fonts.Halt), dim) {
+		if imguiColourButton(win.img.cols.False, iconText(lit("Halt"), fonts.Halt), dim) {
 			win.img.term.pushCommand("HALT")
 		}
 	} else {
-		if imguiColourButton(win.img.cols.True, fmt.Sprintf("%c Run", fonts.Run), dim) {
+		if imguiColourButton(win.img.cols.True, iconText(lit("Run"), fonts.Run), dim) {
 			win.img.term.pushCommand("RUN")
 		}
 	}
 }
 
-func (win *winControl) setFrameAmount(n int) {
-	if win.frameStep == n {
-		return
+func (win *winControl) setFrameAmount(n int, setPrefs bool) {
+	// always do this step because the locale might have changed. this function used to compare n
+	// with the current win.frameStep and returning early if the value hadn't changed
+	win.frameStep = n
+	if setPrefs {
+		win.img.prefs.frameStepCount.Set(n)
 	}
-	switch n {
-	case 0:
-		n = 1
-		fallthrough
-	case 1:
-		win.frameText = "Frame"
+	switch win.frameStep {
+	case 0, 1:
+		win.frameText = lit("Frame")
 		win.frameCommand = "STEP FRAME"
 		win.frameBackCommand = "REWIND -1"
 	case 2:
-		win.frameText = fmt.Sprintf("Frame [+%d]", n)
+		win.frameText = litf("Frame [+%d]", win.frameStep)
 		win.frameCommand = "STEP FRAME; STEP FRAME"
 		win.frameBackCommand = "REWIND -2"
 	case 3:
-		win.frameText = fmt.Sprintf("Frame [+%d]", n)
+		win.frameText = litf("Frame [+%d]", win.frameStep)
 		win.frameCommand = "STEP FRAME; STEP FRAME; STEP FRAME"
 		win.frameBackCommand = "REWIND -3"
 	default:
 		panic("setFrameAmount() only allows values of 1, 2 or 3")
 	}
-	win.frameStep = n
-	win.img.prefs.frameStepCount.Set(n)
 }
 
 const controlContextMenu = "controlContextMenu"
@@ -135,22 +133,22 @@ const controlContextMenu = "controlContextMenu"
 func (win *winControl) drawStep() {
 	fillWidth := imgui.Vec2{X: -1, Y: imgui.FrameHeight()}
 
-	if imgui.BeginTable("step", 2) {
-		imgui.TableSetupColumnV("stepframescanline0", imgui.TableColumnFlagsWidthFixed, imguiDivideWinWidth(2), 0)
-		imgui.TableSetupColumnV("stepframescanline1", imgui.TableColumnFlagsWidthFixed, imguiDivideWinWidth(2), 1)
+	if imgui.BeginTable("##step", 2) {
+		imgui.TableSetupColumnV("##stepframescanline0", imgui.TableColumnFlagsWidthFixed, imguiDivideWinWidth(2), 0)
+		imgui.TableSetupColumnV("##stepframescanline1", imgui.TableColumnFlagsWidthFixed, imguiDivideWinWidth(2), 1)
 		imgui.TableNextRow()
 
 		// step button
 		imgui.BeginGroup()
 		imgui.TableNextColumn()
-		win.repeatButton(fmt.Sprintf("%c ##Step", fonts.BackArrowDouble), func() {
+		win.repeatButton(iconText("##Step", fonts.BackArrowDouble), func() {
 			if win.img.dbg.State() == govern.Paused {
 				win.img.term.pushCommand("STEP BACK")
 			}
 		})
 
 		imgui.SameLineV(0.0, 0.0)
-		win.repeatButtonV("Step", func() {
+		win.repeatButtonV(lit("Step"), func() {
 			if win.img.dbg.State() == govern.Paused {
 				win.img.term.pushCommand("STEP")
 			}
@@ -159,38 +157,36 @@ func (win *winControl) drawStep() {
 
 		imgui.TableNextColumn()
 
-		imgui.PushItemWidth(-1)
-		if imgui.BeginComboV("##quantum", win.img.dbg.Quantum().String(), imgui.ComboFlagsNone) {
-			if imgui.Selectable(govern.QuantumInstruction.String()) {
+		imgui.SetNextItemWidth(-1)
+		imguiComboBoxV("##quantum", lit(win.img.dbg.Quantum().String()), func() {
+			if imgui.Selectable(lit(govern.QuantumInstruction.String())) {
 				win.img.term.pushCommand("QUANTUM INSTRUCTION")
 			}
-			if imgui.Selectable(govern.QuantumCycle.String()) {
+			if imgui.Selectable(lit(govern.QuantumCycle.String())) {
 				win.img.term.pushCommand("QUANTUM CYCLE")
 			}
-			if imgui.Selectable(govern.QuantumClock.String()) {
+			if imgui.Selectable(lit(govern.QuantumClock.String())) {
 				win.img.term.pushCommand("QUANTUM CLOCK")
 			}
-			imgui.EndCombo()
-		}
-		imgui.PopItemWidth()
+		}, false)
 
 		imgui.EndTable()
 	}
 
-	win.repeatButtonV(fmt.Sprintf("%c Step Over", fonts.StepOver), func() {
+	win.repeatButtonV(iconText(lit("Step Over"), fonts.StepOver), func() {
 		if win.img.dbg.State() == govern.Paused {
 			win.img.term.pushCommand("STEP OVER")
 		}
 	}, fillWidth)
 
-	if imgui.BeginTable("stepframescanline", 2) {
-		imgui.TableSetupColumnV("stepframescanline0", imgui.TableColumnFlagsWidthFixed, imguiDivideWinWidth(2), 0)
-		imgui.TableSetupColumnV("stepframescanline1", imgui.TableColumnFlagsWidthFixed, imguiDivideWinWidth(2), 1)
+	if imgui.BeginTable("##stepframescanline", 2) {
+		imgui.TableSetupColumnV("##stepframescanline0", imgui.TableColumnFlagsWidthFixed, imguiDivideWinWidth(2), 0)
+		imgui.TableSetupColumnV("##stepframescanline1", imgui.TableColumnFlagsWidthFixed, imguiDivideWinWidth(2), 1)
 		imgui.TableNextRow()
 		imgui.TableNextColumn()
 
 		imgui.BeginGroup()
-		win.repeatButton(fmt.Sprintf("%c ##Frame", fonts.UpArrowDouble), func() {
+		win.repeatButton(iconText("##Frame", fonts.UpArrowDouble), func() {
 			if win.img.dbg.State() == govern.Paused {
 				win.img.term.pushCommand(win.frameBackCommand)
 			}
@@ -207,18 +203,18 @@ func (win *winControl) drawStep() {
 			imgui.OpenPopup(controlContextMenu)
 		}
 		if imgui.BeginPopup(controlContextMenu) {
-			imgui.Text("Number of frames")
+			imgui.Text(lit("Number of frames"))
 			imgui.Spacing()
 			imgui.Separator()
 			imgui.Spacing()
-			if imgui.MenuItemV("One", "", win.frameStep == 1, true) {
-				win.setFrameAmount(1)
+			if imgui.MenuItemV(lit("One"), "", win.frameStep == 1, true) {
+				win.setFrameAmount(1, true)
 			}
-			if imgui.MenuItemV("Two", "", win.frameStep == 2, true) {
-				win.setFrameAmount(2)
+			if imgui.MenuItemV(lit("Two"), "", win.frameStep == 2, true) {
+				win.setFrameAmount(2, true)
 			}
-			if imgui.MenuItemV("Three", "", win.frameStep == 3, true) {
-				win.setFrameAmount(3)
+			if imgui.MenuItemV(lit("Three"), "", win.frameStep == 3, true) {
+				win.setFrameAmount(3, true)
 			}
 			imgui.EndPopup()
 		}
@@ -226,13 +222,13 @@ func (win *winControl) drawStep() {
 		imgui.TableNextColumn()
 
 		imgui.BeginGroup()
-		win.repeatButton(fmt.Sprintf("%c ##Scanline", fonts.UpArrow), func() {
+		win.repeatButton(iconText("##Scanline", fonts.UpArrow), func() {
 			if win.img.dbg.State() == govern.Paused {
 				win.img.term.pushCommand("STEP BACK SCANLINE")
 			}
 		})
 		imgui.SameLineV(0.0, 0.0)
-		win.repeatButtonV("Scanline", func() {
+		win.repeatButtonV(lit("Scanline"), func() {
 			if win.img.dbg.State() == govern.Paused {
 				win.img.term.pushCommand("STEP SCANLINE")
 			}
@@ -251,7 +247,7 @@ func (win *winControl) drawStep() {
 			imgui.Separator()
 			imgui.Spacing()
 			id := win.img.cache.VCS.Mem.Cart.GetCoProc().ProcessorID()
-			win.repeatButtonV(fmt.Sprintf("%s Step Instruction", id), func() {
+			win.repeatButtonV(litf("%s Step Instruction", id), func() {
 				if win.img.dbg.State() == govern.Paused {
 					win.img.term.pushCommand("COPROC STEP")
 				}
@@ -265,7 +261,7 @@ func (win *winControl) drawFPS() {
 	actual, _ := win.img.dbg.VCS().TV.GetActualFPS()
 	frameInfo := win.img.cache.TV.GetFrameInfo()
 
-	imgui.Text("Performance")
+	imgui.Text(lit("Performance"))
 	imgui.Spacing()
 
 	w := imguiRemainingWinWidth()
@@ -285,18 +281,18 @@ func (win *winControl) drawFPS() {
 	imgui.Spacing()
 	if win.img.dbg.State() == govern.Running {
 		if actual <= ideal*0.95 {
-			imgui.Text("running below requested FPS")
+			imgui.Text(lit("running below requested FPS"))
 		} else if actual > ideal*1.05 {
-			imgui.Text("running above requested FPS")
+			imgui.Text(lit("running above requested FPS"))
 		} else {
-			imgui.Text("running at requested FPS")
+			imgui.Text(lit("running at requested FPS"))
 		}
 	} else if ideal < frameInfo.Spec.RefreshRate*0.95 {
-		imgui.Text(fmt.Sprintf("below ideal frequency of %.0fHz", frameInfo.Spec.RefreshRate))
+		imgui.Text(fmt.Sprintf(lit("below ideal frequency of %.0fHz"), frameInfo.Spec.RefreshRate))
 	} else if ideal > frameInfo.Spec.RefreshRate*1.05 {
-		imgui.Text(fmt.Sprintf("above ideal frequency of %.0fHz", frameInfo.Spec.RefreshRate))
+		imgui.Text(fmt.Sprintf(lit("above ideal frequency of %.0fHz"), frameInfo.Spec.RefreshRate))
 	} else {
-		imgui.Text(fmt.Sprintf("ideal frequency %.0fHz", frameInfo.Spec.RefreshRate))
+		imgui.Text(fmt.Sprintf(lit("ideal frequency %.0fHz"), frameInfo.Spec.RefreshRate))
 	}
 }
 
@@ -307,15 +303,15 @@ func (win *winControl) drawMouseCapture() {
 	imgui.SameLine()
 	if win.img.wm.dbgScr.isCaptured {
 		imgui.AlignTextToFramePadding()
-		label := "RMB to release input"
+		label := lit("RMB to release input")
 		if win.img.dbg.State() == govern.Running {
-			label = "RMB to halt & release input"
+			label = lit("RMB to halt & release input")
 		}
 		imgui.Text(label)
 	} else {
-		label := "Capture input & run"
+		label := lit("Capture input & run")
 		if win.img.dbg.State() == govern.Running {
-			label = "Capture input & continue"
+			label = lit("Capture input & continue")
 		}
 		if imgui.Button(label) {
 			win.img.setCapturedRunning(true)

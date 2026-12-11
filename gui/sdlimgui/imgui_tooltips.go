@@ -40,13 +40,14 @@ func (img *SdlImgui) imguiTooltipSimple(tooltip string) {
 		displayed = true
 
 		if img.prefs.showTooltips.Get().(bool) || imgui.CurrentIO().KeyCtrlPressed() {
-			s := strings.Split(tooltip, "\n")
 			imgui.PushStyleColor(imgui.StyleColorPopupBg, tooltipColor)
 			imgui.PushStyleColor(imgui.StyleColorBorder, tooltipBorder)
 			imgui.PushFont(img.fonts.smallerGui)
 
+			const maxLineLength = 50
+
 			imgui.BeginTooltip()
-			for _, t := range s {
+			for _, t := range wrapText(tooltip, maxLineLength) {
 				imgui.Text(t)
 			}
 			imgui.EndTooltip()
@@ -86,4 +87,27 @@ func (img *SdlImgui) imguiTooltip(f func(), hoverTest bool) {
 	}
 
 	img.tooltipIndicator = displayed || img.tooltipIndicator
+}
+
+func wrapText(text string, width int) []string {
+	var lines []string
+	line := ""
+
+	for word := range strings.FieldsSeq(text) {
+		if len(line) > 0 && len(line)+1+len(word) > width {
+			lines = append(lines, line)
+			line = ""
+		}
+
+		if line != "" {
+			line += " "
+		}
+		line += word
+	}
+
+	if line != "" {
+		lines = append(lines, line)
+	}
+
+	return lines
 }

@@ -64,7 +64,7 @@ func (win *winPaint) debuggerDraw() bool {
 const painDragDrop = "PAINT"
 
 func (win *winPaint) draw() {
-	if imgui.BeginTable("drawToolbox", 2) {
+	if imgui.BeginTable("##drawToolbox", 2) {
 		imgui.TableNextRow()
 		imgui.TableNextColumn()
 		imgui.PushFont(win.img.fonts.largeFontAwesome)

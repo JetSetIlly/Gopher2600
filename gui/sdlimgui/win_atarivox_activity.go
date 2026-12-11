@@ -17,6 +17,7 @@ package sdlimgui
 
 import (
 	"github.com/jetsetilly/gopher2600/hardware/peripherals/atarivox"
+	"github.com/jetsetilly/gopher2600/logger"
 	"github.com/jetsetilly/imgui-go/v5"
 )
 
@@ -71,8 +72,12 @@ func (win *winAtariVoxActivity) draw() {
 	dim := imgui.Vec2{
 		X: max(256, imgui.WindowWidth()-((style.FramePadding().X*2)+(style.ItemInnerSpacing().X*2))),
 		Y: imgui.FrameHeight() * 2}
-	drawI2C(win.atarivox.SpeakJetDATA, win.atarivox.SpeakJetREADY, dim, win.img.cols, win.img)
+	err := drawI2C(win.atarivox.SpeakJetDATA, win.atarivox.SpeakJetREADY, dim, win.img.cols, win.img)
+	if err != nil {
+		logger.Log(logger.Allow, "atarivox activity", err.Error())
+		return
+	}
 
 	imgui.Spacing()
-	imgui.Text(string(win.atarivox.State))
+	imgui.Text(lit(string(win.atarivox.State)))
 }

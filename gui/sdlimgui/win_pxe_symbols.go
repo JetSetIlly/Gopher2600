@@ -72,14 +72,14 @@ func (win *winPXESymbols) debuggerDraw() bool {
 func (win *winPXESymbols) drawSymbolTable(ef coprocessor.CartCoProcELF, origin uint32) (ok bool) {
 	bus, ok := ef.(mapper.CartStaticBus)
 	if !ok {
-		imgui.Text("PXE memory not initialised")
+		imgui.Text(lit("PXE memory not initialised"))
 		return false
 	}
 	mem := bus.GetStatic()
 
 	_, ok = mem.Read8bit(origin)
 	if !ok {
-		imgui.Text("PXE memory not initialised")
+		imgui.Text(lit("PXE memory not initialised"))
 		return false
 	}
 
@@ -102,13 +102,13 @@ func (win *winPXESymbols) drawSymbolTable(ef coprocessor.CartCoProcELF, origin u
 		if imgui.BeginTableV("##pxesymbols", 3, flgs, sz, 0) {
 			width := imgui.ContentRegionAvail().X
 
-			imgui.TableSetupColumnV("Symbol", imgui.TableColumnFlagsPreferSortDescending, width*0.45, 0)
+			imgui.TableSetupColumnV(lit("Symbol"), imgui.TableColumnFlagsPreferSortDescending, width*0.45, 0)
 			if win.optionColourOnly {
-				imgui.TableSetupColumnV("Palette Index", imgui.TableColumnFlagsPreferSortDescending, width*0.25, 0)
+				imgui.TableSetupColumnV(lit("Palette Index"), imgui.TableColumnFlagsPreferSortDescending, width*0.25, 0)
 			} else {
-				imgui.TableSetupColumnV("Address", imgui.TableColumnFlagsPreferSortDescending, width*0.25, 0)
+				imgui.TableSetupColumnV(lit("Address"), imgui.TableColumnFlagsPreferSortDescending, width*0.25, 0)
 			}
-			imgui.TableSetupColumnV("Value", imgui.TableColumnFlagsNoSort, width*0.25, 0)
+			imgui.TableSetupColumnV(lit("Value"), imgui.TableColumnFlagsNoSort, width*0.25, 0)
 
 			imgui.TableSetupScrollFreeze(0, 1)
 			imgui.TableHeadersRow()
@@ -124,7 +124,7 @@ func (win *winPXESymbols) drawSymbolTable(ef coprocessor.CartCoProcELF, origin u
 			imgui.EndTable()
 		} else {
 			imgui.Spacing()
-			imgui.Text("No PXE symbols available")
+			imgui.Text(lit("No PXE symbols available"))
 			ok = false
 		}
 	}()
@@ -205,6 +205,6 @@ func (win *winPXESymbols) drawFilters() {
 		imgui.Spacing()
 		imgui.Separator()
 		imgui.Spacing()
-		imgui.Checkbox("Colour symbols only##pxecolouronly", &win.optionColourOnly)
+		imgui.Checkbox(lit("Colour symbols only"), &win.optionColourOnly)
 	})
 }

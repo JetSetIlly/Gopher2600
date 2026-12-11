@@ -69,7 +69,7 @@ func (win *winTimer) draw() {
 	TicksRemaining := win.img.cache.VCS.RIOT.Timer.PeekState("ticksRemaining").(int)
 	TIMINT := win.img.cache.VCS.RIOT.Timer.PeekState("timint").(uint8)
 
-	if imgui.BeginComboV("##divider", Divider.String(), imgui.ComboFlagsNone) {
+	imguiComboBox("##divider", lit(Divider.String()), func() {
 		for _, s := range dividerList {
 			if imgui.Selectable(s) {
 				var div timer.Divider
@@ -90,9 +90,7 @@ func (win *winTimer) draw() {
 				})
 			}
 		}
-
-		imgui.EndCombo()
-	}
+	})
 
 	intim := fmt.Sprintf("%02x", INTIM)
 	imguiLabel("INTIM")
@@ -104,7 +102,7 @@ func (win *winTimer) draw() {
 
 	imgui.SameLine()
 	remaining := fmt.Sprintf("%04x", TicksRemaining)
-	imguiLabel("Ticks")
+	imguiLabel(lit("Ticks"))
 	if imguiHexInput("##remaining", 4, &remaining) {
 		if v, err := strconv.ParseUint(remaining, 16, 16); err == nil {
 			win.img.dbg.PushFunction(func() { win.img.dbg.VCS().RIOT.Timer.PokeField("ticksRemaining", int(v)) })

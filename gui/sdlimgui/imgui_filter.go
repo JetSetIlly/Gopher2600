@@ -106,7 +106,7 @@ func (f *filter) draw(id string) {
 			func() {
 				drawDisabled(len(f.text) == 0, func() {
 					imgui.AlignTextToFramePadding()
-					filterText := "no filter"
+					filterText := lit("no filter")
 					if len(f.text) > 0 {
 						filterText = f.text
 					}
@@ -122,7 +122,7 @@ func (f *filter) draw(id string) {
 				}
 				return 1
 			}
-			imgui.InputTextV(fmt.Sprintf("filter%s", id), &f.text, imgui.InputTextFlagsCallbackCharFilter, cb)
+			imgui.InputTextV(fmt.Sprintf("##filter%s", id), &f.text, imgui.InputTextFlagsCallbackCharFilter, cb)
 
 			imgui.PopItemWidth()
 		}
@@ -136,8 +136,8 @@ func (f *filter) draw(id string) {
 		imgui.Separator()
 		imgui.Spacing()
 
-		imgui.Checkbox("Case Sensitive", &f.caseSensitive)
-		imgui.Checkbox("Prefix Only", &f.prefixOnly)
+		imgui.Checkbox(lit("Case Sensitive"), &f.caseSensitive)
+		imgui.Checkbox(lit("Prefix Only"), &f.prefixOnly)
 
 		imgui.EndPopup()
 	}

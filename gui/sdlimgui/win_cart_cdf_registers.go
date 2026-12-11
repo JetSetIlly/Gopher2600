@@ -26,7 +26,6 @@ const winCDFRegistersID = "CDF Registers"
 
 type winCDFRegisters struct {
 	debuggerWin
-
 	img *SdlImgui
 }
 
@@ -34,7 +33,6 @@ func newWinCDFRegisters(img *SdlImgui) (window, error) {
 	win := &winCDFRegisters{
 		img: img,
 	}
-
 	return win, nil
 }
 
@@ -72,54 +70,101 @@ func (win *winCDFRegisters) debuggerDraw() bool {
 }
 
 func (win *winCDFRegisters) draw(regs cdf.Registers) {
-	imgui.Text("Datastream")
-	imgui.Spacing()
-
-	imgui.BeginGroup()
-	imgui.Text("Pointers")
-	imgui.Spacing()
-	for i := range len(regs.Datastream) {
-		if i%2 != 0 {
-			imgui.SameLine()
+	if imgui.CollapsingHeaderV(lab("Datastream"), imgui.TreeNodeFlagsDefaultOpen) {
+		imgui.BeginGroup()
+		imgui.Dummy(imgui.Vec2{})
+		imguiColorText(lit("Pointers"), win.img.cols.TitleBgActive)
+		for i := range len(regs.Datastream) {
+			if i%2 != 0 {
+				imgui.SameLine()
+			}
+			f := i
+			imgui.PushFont(win.img.fonts.smallerGui)
+			imguiLabel(fmt.Sprintf("%2d.", f))
+			imgui.PopFont()
+			label := fmt.Sprintf("##%dpointer", i)
+			data := fmt.Sprintf("%08x", regs.Datastream[i].Pointer)
+			if imguiHexInput(label, 8, &data) {
+				win.img.dbg.PushFunction(func() {
+					b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
+					b.PutRegister(fmt.Sprintf("datastream::%d::pointer", f), data)
+				})
+			}
 		}
-		f := i
-		imguiLabel(fmt.Sprintf("%2d.", f))
-		label := fmt.Sprintf("##%dpointer", i)
-		data := fmt.Sprintf("%08x", regs.Datastream[i].Pointer)
-		if imguiHexInput(label, 8, &data) {
-			win.img.dbg.PushFunction(func() {
-				b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
-				b.PutRegister(fmt.Sprintf("datastream::%d::pointer", f), data)
-			})
+		imgui.EndGroup()
+
+		imgui.SameLineV(0, 20)
+
+		imgui.BeginGroup()
+		imgui.Dummy(imgui.Vec2{})
+		imguiColorText(lit("Increments"), win.img.cols.TitleBgActive)
+		for i := range len(regs.Datastream) {
+			if i%2 != 0 {
+				imgui.SameLine()
+			}
+			f := i
+			imgui.PushFont(win.img.fonts.smallerGui)
+			imguiLabel(fmt.Sprintf("%2d.", f))
+			imgui.PopFont()
+			label := fmt.Sprintf("##m%dincrement", i)
+			inc := fmt.Sprintf("%08x", regs.Datastream[i].Increment)
+			if imguiHexInput(label, 8, &inc) {
+				win.img.dbg.PushFunction(func() {
+					b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
+					b.PutRegister(fmt.Sprintf("datastream::%d::increment", f), inc)
+				})
+			}
+		}
+		imgui.EndGroup()
+	}
+
+	// loop over music fetchers
+	if imgui.CollapsingHeaderV(lab("Music Fetchers"), imgui.TreeNodeFlagsDefaultOpen) {
+		imgui.Spacing()
+		for i := range len(regs.MusicFetcher) {
+			f := i
+
+			imgui.PushFont(win.img.fonts.smallerGui)
+			imguiLabel(fmt.Sprintf("%d.", f))
+			imgui.PopFont()
+
+			label := fmt.Sprintf("##m%dwaveform", i)
+			waveform := fmt.Sprintf("%08x", regs.MusicFetcher[i].Waveform)
+			imguiLabel(lit("Waveform"))
+			if imguiHexInput(label, 8, &waveform) {
+				win.img.dbg.PushFunction(func() {
+					b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
+					b.PutRegister(fmt.Sprintf("music::%d::waveform", f), waveform)
+				})
+			}
+
+			imgui.SameLine()
+			label = fmt.Sprintf("##m%dfreq", i)
+			freq := fmt.Sprintf("%08x", regs.MusicFetcher[i].Freq)
+			imguiLabel(lit("Freq"))
+			if imguiHexInput(label, 8, &freq) {
+				win.img.dbg.PushFunction(func() {
+					b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
+					b.PutRegister(fmt.Sprintf("music::%d::freq", f), freq)
+				})
+			}
+
+			imgui.SameLine()
+			label = fmt.Sprintf("##m%dcount", i)
+			count := fmt.Sprintf("%08x", regs.MusicFetcher[i].Count)
+			imguiLabel(lit("Count"))
+			if imguiHexInput(label, 8, &count) {
+				win.img.dbg.PushFunction(func() {
+					b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
+					b.PutRegister(fmt.Sprintf("music::%d::count", f), count)
+				})
+			}
 		}
 	}
-	imgui.EndGroup()
-
-	imgui.SameLineV(0, 20)
-
-	imgui.BeginGroup()
-	imgui.Text("Increments")
-	imgui.Spacing()
-	for i := range len(regs.Datastream) {
-		if i%2 != 0 {
-			imgui.SameLine()
-		}
-		f := i
-		imguiLabel(fmt.Sprintf("%2d.", f))
-		label := fmt.Sprintf("##m%dincrement", i)
-		inc := fmt.Sprintf("%08x", regs.Datastream[i].Increment)
-		if imguiHexInput(label, 8, &inc) {
-			win.img.dbg.PushFunction(func() {
-				b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
-				b.PutRegister(fmt.Sprintf("datastream::%d::increment", f), inc)
-			})
-		}
-	}
-	imgui.EndGroup()
 
 	imguiSeparator()
 
-	imguiLabel("Fast Fetch")
+	imguiLabel(lit("Fast Fetch"))
 	ff := regs.FastFetch
 	if imgui.Checkbox("##fastfetch", &ff) {
 		win.img.dbg.PushFunction(func() {
@@ -130,7 +175,7 @@ func (win *winCDFRegisters) draw(regs cdf.Registers) {
 
 	imgui.SameLineV(0, 20)
 
-	imguiLabel("Sample Mode")
+	imguiLabel(lit("Sample Mode"))
 	sm := regs.SampleMode
 	if imgui.Checkbox("##samplemode", &sm) {
 		win.img.dbg.PushFunction(func() {
@@ -139,46 +184,4 @@ func (win *winCDFRegisters) draw(regs cdf.Registers) {
 		})
 	}
 
-	imguiSeparator()
-
-	// loop over music fetchers
-	imgui.Text("Music Fetchers")
-	imgui.Spacing()
-	for i := range len(regs.MusicFetcher) {
-		f := i
-
-		imguiLabel(fmt.Sprintf("%d.", f))
-
-		label := fmt.Sprintf("##m%dwaveform", i)
-		waveform := fmt.Sprintf("%08x", regs.MusicFetcher[i].Waveform)
-		imguiLabel("Waveform")
-		if imguiHexInput(label, 8, &waveform) {
-			win.img.dbg.PushFunction(func() {
-				b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
-				b.PutRegister(fmt.Sprintf("music::%d::waveform", f), waveform)
-			})
-		}
-
-		imgui.SameLine()
-		label = fmt.Sprintf("##m%dfreq", i)
-		freq := fmt.Sprintf("%08x", regs.MusicFetcher[i].Freq)
-		imguiLabel("Freq")
-		if imguiHexInput(label, 8, &freq) {
-			win.img.dbg.PushFunction(func() {
-				b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
-				b.PutRegister(fmt.Sprintf("music::%d::freq", f), freq)
-			})
-		}
-
-		imgui.SameLine()
-		label = fmt.Sprintf("##m%dcount", i)
-		count := fmt.Sprintf("%08x", regs.MusicFetcher[i].Count)
-		imguiLabel("Count")
-		if imguiHexInput(label, 8, &count) {
-			win.img.dbg.PushFunction(func() {
-				b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
-				b.PutRegister(fmt.Sprintf("music::%d::count", f), count)
-			})
-		}
-	}
 }

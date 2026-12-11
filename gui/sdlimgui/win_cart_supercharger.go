@@ -22,7 +22,7 @@ import (
 	"github.com/jetsetilly/imgui-go/v5"
 )
 
-const winSuperchargerRegistersID = "AR Registers"
+const winSuperchargerRegistersID = "Supercharger Registers"
 
 type winSuperchargerRegisters struct {
 	debuggerWin
@@ -75,7 +75,7 @@ func (win *winSuperchargerRegisters) debuggerDraw() bool {
 
 func (win *winSuperchargerRegisters) draw(regs supercharger.Registers) {
 	val := fmt.Sprintf("%02x", regs.Value)
-	imguiLabel("Value")
+	imguiLabel(lit("Value"))
 	if imguiHexInput("##value", 2, &val) {
 		win.img.dbg.PushFunction(func() {
 			b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
@@ -86,16 +86,16 @@ func (win *winSuperchargerRegisters) draw(regs supercharger.Registers) {
 	imgui.SameLine()
 
 	if regs.LastWriteAddress != 0x0000 {
-		imgui.Text(fmt.Sprintf("last write %#02x to %#04x", regs.LastWriteValue, regs.LastWriteAddress))
+		imgui.Text(litf("last write $%02x to $%04x", regs.LastWriteValue, regs.LastWriteAddress))
 	} else {
-		imgui.Text("no writes yet")
+		imgui.Text(lit("no writes yet"))
 	}
 
 	imgui.Spacing()
 
 	imgui.PushItemWidth(250.0)
 	delay := int32(regs.Delay)
-	if imgui.SliderInt("Delay##delay", &delay, 1, 6) {
+	if imgui.SliderInt(lit("Delay"), &delay, 1, 6) {
 		win.img.dbg.PushFunction(func() {
 			b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
 			b.PutRegister("delay", fmt.Sprintf("%d", delay))
@@ -106,7 +106,7 @@ func (win *winSuperchargerRegisters) draw(regs supercharger.Registers) {
 	imguiSeparator()
 
 	rw := regs.RAMwrite
-	imguiLabel("RAM Write")
+	imguiLabel(lit("RAM Write"))
 	if imgui.Checkbox("##ramwrite", &rw) {
 		win.img.dbg.PushFunction(func() {
 			b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
@@ -117,7 +117,7 @@ func (win *winSuperchargerRegisters) draw(regs supercharger.Registers) {
 	imgui.SameLine()
 
 	rp := regs.ROMpower
-	imguiLabel("ROM Power")
+	imguiLabel(lit("ROM Power"))
 	if imgui.Checkbox("##rompower", &rp) {
 		win.img.dbg.PushFunction(func() {
 			b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
@@ -139,28 +139,28 @@ func (win *winSuperchargerRegisters) draw(regs supercharger.Registers) {
 		})
 	}
 
-	if imgui.SelectableV("  RAM 3   BIOS##bank0", banking == 0, 0, imgui.Vec2{X: 0, Y: 0}) {
+	if imgui.SelectableV(fmt.Sprintf("  %[1]s 3   BIOS", lit("RAM")), banking == 0, 0, imgui.Vec2{X: 0, Y: 0}) {
 		setBanking(0)
 	}
-	if imgui.SelectableV("  RAM 1   BIOS##bank1", banking == 1, 0, imgui.Vec2{X: 0, Y: 0}) {
+	if imgui.SelectableV(fmt.Sprintf("  %[1]s 1   BIOS", lit("RAM")), banking == 1, 0, imgui.Vec2{X: 0, Y: 0}) {
 		setBanking(1)
 	}
-	if imgui.SelectableV("  RAM 3   RAM 1##bank2", banking == 2, 0, imgui.Vec2{X: 0, Y: 0}) {
+	if imgui.SelectableV(fmt.Sprintf("  %[1]s 3   %[1]s 1", lit("RAM")), banking == 2, 0, imgui.Vec2{X: 0, Y: 0}) {
 		setBanking(2)
 	}
-	if imgui.SelectableV("  RAM 1   RAM 3##bank3", banking == 3, 0, imgui.Vec2{X: 0, Y: 0}) {
+	if imgui.SelectableV(fmt.Sprintf("  %[1]s 1   %[1]s 3", lit("RAM")), banking == 3, 0, imgui.Vec2{X: 0, Y: 0}) {
 		setBanking(3)
 	}
-	if imgui.SelectableV("  RAM 3   BIOS##bank4", banking == 4, 0, imgui.Vec2{X: 0, Y: 0}) {
+	if imgui.SelectableV(fmt.Sprintf("  %[1]s 3   BIOS", lit("RAM")), banking == 4, 0, imgui.Vec2{X: 0, Y: 0}) {
 		setBanking(4)
 	}
-	if imgui.SelectableV("  RAM 2   BIOS##bank5", banking == 5, 0, imgui.Vec2{X: 0, Y: 0}) {
+	if imgui.SelectableV(fmt.Sprintf("  %[1]s 2   BIOS", lit("RAM")), banking == 5, 0, imgui.Vec2{X: 0, Y: 0}) {
 		setBanking(5)
 	}
-	if imgui.SelectableV("  RAM 3   RAM 2##bank6", banking == 6, 0, imgui.Vec2{X: 0, Y: 0}) {
+	if imgui.SelectableV(fmt.Sprintf("  %[1]s 3   %[1]s 2", lit("RAM")), banking == 6, 0, imgui.Vec2{X: 0, Y: 0}) {
 		setBanking(6)
 	}
-	if imgui.SelectableV("  RAM 2   RAM 3##bank7", banking == 7, 0, imgui.Vec2{X: 0, Y: 0}) {
+	if imgui.SelectableV(fmt.Sprintf("  %[1]s 2   %[1]s 3", lit("RAM")), banking == 7, 0, imgui.Vec2{X: 0, Y: 0}) {
 		setBanking(7)
 	}
 }

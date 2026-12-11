@@ -107,7 +107,7 @@ func (win *win6507Pinout) debuggerDraw() bool {
 
 func (win *win6507Pinout) draw() {
 	if win.img.cache.VCS.Mem.Cart.HasDevBus() {
-		imgui.Text("Cartridge is using a non-standard cartridge bus")
+		imgui.Text(lit("Cartridge is using a non-standard cartridge bus"))
 		return
 	}
 
@@ -119,7 +119,7 @@ func (win *win6507Pinout) draw() {
 	chipDim := imgui.Vec2{X: avail.X * 0.5, Y: avail.Y * 0.9}
 	chipPos := imgui.Vec2{X: p.X + avail.X*0.5 - chipDim.X*0.5, Y: p.Y + avail.Y*0.5 - chipDim.Y*0.5}
 
-	if imgui.BeginChildV("pinout", avail, false, imgui.ChildFlagsNone) {
+	if imgui.BeginChildV("##pinout", avail, false, imgui.ChildFlagsNone) {
 		dl := imgui.WindowDrawList()
 		imgui.PushFont(win.img.fonts.diagram)
 
@@ -254,26 +254,19 @@ func (win *win6507Pinout) draw() {
 
 	// bus information
 	win.busInfoHeight = imguiMeasureHeight(func() {
-		if imgui.CollapsingHeaderV("Bus", imgui.TreeNodeFlagsDefaultOpen) {
-			if imgui.BeginTableV("trackerHeader", 4, imgui.TableFlagsBordersInnerV|imgui.TableFlagsSizingFixedFit, imgui.Vec2{}, 0) {
-				// weight the column widths
-				width := imgui.ContentRegionAvail().X
-				imgui.TableSetupColumnV("", imgui.TableColumnFlagsNone, width*0.23, 0)
-				imgui.TableSetupColumnV("", imgui.TableColumnFlagsNone, width*0.32, 1)
-				imgui.TableSetupColumnV("", imgui.TableColumnFlagsNone, width*0.15, 2)
-				imgui.TableSetupColumnV("", imgui.TableColumnFlagsNone, width*0.30, 3)
-
+		if imgui.CollapsingHeaderV(lab("Bus"), imgui.TreeNodeFlagsDefaultOpen) {
+			if imgui.BeginTableV("##trackerHeader", 4, imgui.TableFlagsBordersInnerV|imgui.TableFlagsSizingStretchProp, imgui.Vec2{}, 0) {
 				imgui.TableNextRow()
 				imgui.TableNextColumn()
-				imguiColorLabel("Address", win.addressBus)
+				imguiColorLabel(lit("Address"), win.addressBus)
 
 				imgui.TableNextColumn()
 				imgui.PushStyleColor(imgui.StyleColorText, win.addressBus)
-				imgui.Text(fmt.Sprintf("%013b", win.img.cache.VCS.Mem.AddressBus&0x1fff))
+				imgui.Textf("%013b", win.img.cache.VCS.Mem.AddressBus&0x1fff)
 				imgui.PopStyleColor()
 
 				imgui.TableNextColumn()
-				imgui.Text(fmt.Sprintf("%#04x", win.img.cache.VCS.Mem.AddressBus&0x1fff))
+				imgui.Textf("%#04x", win.img.cache.VCS.Mem.AddressBus&0x1fff)
 
 				imgui.TableNextColumn()
 				_, area := memorymap.MapAddress(win.img.cache.VCS.Mem.AddressBus, !win.img.cache.VCS.Mem.LastCPUWrite)
@@ -281,7 +274,7 @@ func (win *win6507Pinout) draw() {
 
 				imgui.TableNextRow()
 				imgui.TableNextColumn()
-				imguiColorLabel("Data", win.dataBus)
+				imguiColorLabel(lit("Data"), win.dataBus)
 
 				imgui.TableNextColumn()
 				if win.img.cache.VCS.Mem.DataBusDriven != 0xff {
@@ -314,9 +307,9 @@ func (win *win6507Pinout) draw() {
 
 				imgui.TableNextColumn()
 				if win.img.cache.VCS.Mem.LastCPUWrite {
-					imgui.Text("Writing")
+					imgui.Text(lit("Writing"))
 				} else {
-					imgui.Text("Reading")
+					imgui.Text(lit("Reading"))
 				}
 				if win.img.cache.VCS.CPU.PhantomMemAccess {
 					imgui.SameLineV(0, 5)

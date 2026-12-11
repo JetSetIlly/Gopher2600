@@ -83,7 +83,7 @@ func (win *winSaveKeyEEPROM) debuggerDraw() bool {
 }
 
 func (win *winSaveKeyEEPROM) draw() {
-	imgui.BeginChildV("eepromData", imgui.Vec2{X: 0, Y: imguiRemainingWinHeight() - win.statusHeight}, false, 0)
+	imgui.BeginChildV("##eepromData", imgui.Vec2{X: 0, Y: imguiRemainingWinHeight() - win.statusHeight}, false, 0)
 
 	var pagesShown bool
 
@@ -96,10 +96,10 @@ func (win *winSaveKeyEEPROM) draw() {
 		origin := p * savekey.EEPROMpageSize
 		memtop := origin + savekey.EEPROMpageSize - 1
 
-		header := fmt.Sprintf("Page %03d (%04x - %04x)", p, origin, memtop)
+		header := fmt.Sprintf("%s %03d (%04x - %04x)", lit("Page"), p, origin, memtop)
 		scratch := origin >= 0x3000 && origin < 0x4000
 		if scratch {
-			header = fmt.Sprintf("%s Scratchpad %d", header, ((origin-0x3000)/savekey.EEPROMpageSize)+1)
+			header = fmt.Sprintf("%s %s %d", header, lit("Scratchpad"), ((origin-0x3000)/savekey.EEPROMpageSize)+1)
 		}
 
 		var flgs imgui.TreeNodeFlags
@@ -114,7 +114,7 @@ func (win *winSaveKeyEEPROM) draw() {
 		}
 
 		if drawByteGrid {
-			win.img.drawByteGrid(fmt.Sprintf("eepromPage%dByteGrid", p), byteGridConfig{
+			win.img.drawByteGrid(fmt.Sprintf("##eepromPage%dByteGrid", p), byteGridConfig{
 				origin: uint32(origin),
 				data:   win.savekey.EEPROM.Data[origin : memtop+1],
 				diff:   win.savekey.EEPROM.Disk[origin : memtop+1],
@@ -137,7 +137,7 @@ func (win *winSaveKeyEEPROM) draw() {
 	}
 
 	if !pagesShown {
-		imgui.Text("No pages accessed yet")
+		imgui.Text(lit("No pages accessed yet"))
 	}
 
 	imgui.EndChild()
@@ -147,20 +147,20 @@ func (win *winSaveKeyEEPROM) draw() {
 		imgui.Spacing()
 
 		win.showAccessedOnly = win.img.prefs.savekeyAccessPagesOnly.Get().(bool)
-		if imgui.Checkbox("Show Accessed Pages Only", &win.showAccessedOnly) {
+		if imgui.Checkbox(lit("Show Accessed Pages Only"), &win.showAccessedOnly) {
 			win.img.prefs.savekeyAccessPagesOnly.Set(win.showAccessedOnly)
 		}
 		imgui.Spacing()
 
 		drawDisabled(win.showAccessedOnly, func() {
-			if imgui.Button("Jump to Scratchpad") {
+			if imgui.Button(lit("Jump to Scratchpad")) {
 				win.scrollScratch = true
 			}
 		})
 
 		if !win.savekey.EEPROM.IsSaved() {
 			imgui.SameLineV(0, 20)
-			if imgui.Button("Save to disk") {
+			if imgui.Button(lit("Save to disk")) {
 				win.img.dbg.PushFunction(func() {
 					p := win.img.dbg.VCS().RIOT.Ports.RightPlayer
 					if s, ok := p.(ports.PeripheralShim); ok {
@@ -175,7 +175,7 @@ func (win *winSaveKeyEEPROM) draw() {
 			}
 
 			imgui.SameLineV(0, 5)
-			if imgui.Button("Reload") {
+			if imgui.Button(lit("Reload")) {
 				win.img.dbg.PushFunction(func() {
 					p := win.img.dbg.VCS().RIOT.Ports.RightPlayer
 					if s, ok := p.(ports.PeripheralShim); ok {

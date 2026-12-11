@@ -72,42 +72,20 @@ func (win *winDPCplusRegisters) debuggerDraw() bool {
 }
 
 func (win *winDPCplusRegisters) draw(regs dpcplus.Registers) {
-	// random number generator value
-	rng := fmt.Sprintf("%08x", regs.RNG.Value)
-	imguiLabel("Random Number Generator")
-	if imguiHexInput("##rng", 8, &rng) {
-		win.img.dbg.PushFunction(func() {
-			b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
-			b.PutRegister("rng", rng)
-		})
-	}
-
-	imgui.SameLineV(0, 20)
-	imguiLabel("Fast Fetch")
-	ff := regs.FastFetch
-	if imgui.Checkbox("##fastfetch", &ff) {
-		win.img.dbg.PushFunction(func() {
-			b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
-			b.PutRegister("fastfetch", fmt.Sprintf("%v", ff))
-		})
-	}
-
-	imguiSeparator()
-
-	// *** data fetchers grouping ***
-	imgui.BeginGroup()
-
 	// loop over data fetchers
-	imgui.Text("Data Fetchers")
-	imgui.Spacing()
+	imgui.BeginGroup()
+	imgui.Dummy(imgui.Vec2{})
+	imguiColorText(lit("Data Fetchers"), win.img.cols.TitleBgActive)
 	for i := range len(regs.Fetcher) {
 		f := i
 
+		imgui.PushFont(win.img.fonts.smallerGui)
 		imguiLabel(fmt.Sprintf("%d.", f))
+		imgui.PopFont()
 
 		label := fmt.Sprintf("##d%dlow", i)
 		low := fmt.Sprintf("%02x", regs.Fetcher[i].Low)
-		imguiLabel("Low")
+		imguiLabel(lit("Low"))
 		if imguiHexInput(label, 2, &low) {
 			win.img.dbg.PushFunction(func() {
 				b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
@@ -118,7 +96,7 @@ func (win *winDPCplusRegisters) draw(regs dpcplus.Registers) {
 		imgui.SameLine()
 		label = fmt.Sprintf("##d%dhi", i)
 		hi := fmt.Sprintf("%02x", regs.Fetcher[i].Hi)
-		imguiLabel("Hi")
+		imguiLabel(lit("High"))
 		if imguiHexInput(label, 2, &hi) {
 			win.img.dbg.PushFunction(func() {
 				b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
@@ -129,7 +107,7 @@ func (win *winDPCplusRegisters) draw(regs dpcplus.Registers) {
 		imgui.SameLine()
 		label = fmt.Sprintf("##d%dtop", i)
 		top := fmt.Sprintf("%02x", regs.Fetcher[i].Top)
-		imguiLabel("Top")
+		imguiLabel(lit("Top"))
 		if imguiHexInput(label, 2, &top) {
 			win.img.dbg.PushFunction(func() {
 				b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
@@ -140,7 +118,7 @@ func (win *winDPCplusRegisters) draw(regs dpcplus.Registers) {
 		imgui.SameLine()
 		label = fmt.Sprintf("##d%dbottom", i)
 		bottom := fmt.Sprintf("%02x", regs.Fetcher[i].Bottom)
-		imguiLabel("Bottom")
+		imguiLabel(lit("Bottom"))
 		if imguiHexInput(label, 2, &bottom) {
 			win.img.dbg.PushFunction(func() {
 				b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
@@ -150,21 +128,22 @@ func (win *winDPCplusRegisters) draw(regs dpcplus.Registers) {
 	}
 	imgui.EndGroup()
 
-	// *** fraction fetchers grouping ***
 	imgui.SameLineV(0, 20)
-	imgui.BeginGroup()
 
 	// loop over fractional fetchers
-	imgui.Text("Fractional Fetchers")
-	imgui.Spacing()
+	imgui.BeginGroup()
+	imgui.Dummy(imgui.Vec2{})
+	imguiColorText(lit("Fractional Fetchers"), win.img.cols.TitleBgActive)
 	for i := range len(regs.FracFetcher) {
 		f := i
 
+		imgui.PushFont(win.img.fonts.smallerGui)
 		imguiLabel(fmt.Sprintf("%d.", f))
+		imgui.PopFont()
 
 		label := fmt.Sprintf("##f%dlow", i)
 		low := fmt.Sprintf("%02x", regs.FracFetcher[i].Low)
-		imguiLabel("Low")
+		imguiLabel(lit("Low"))
 		if imguiHexInput(label, 2, &low) {
 			win.img.dbg.PushFunction(func() {
 				b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
@@ -175,7 +154,7 @@ func (win *winDPCplusRegisters) draw(regs dpcplus.Registers) {
 		imgui.SameLine()
 		label = fmt.Sprintf("##f%dhi", i)
 		hi := fmt.Sprintf("%02x", regs.FracFetcher[i].Hi)
-		imguiLabel("Hi")
+		imguiLabel(lit("High"))
 		if imguiHexInput(label, 2, &hi) {
 			win.img.dbg.PushFunction(func() {
 				b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
@@ -186,7 +165,7 @@ func (win *winDPCplusRegisters) draw(regs dpcplus.Registers) {
 		imgui.SameLine()
 		label = fmt.Sprintf("##f%dincrement", i)
 		increment := fmt.Sprintf("%02x", regs.FracFetcher[i].Increment)
-		imguiLabel("Increment")
+		imguiLabel(lit("Increment"))
 		if imguiHexInput(label, 2, &increment) {
 			win.img.dbg.PushFunction(func() {
 				b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
@@ -197,7 +176,7 @@ func (win *winDPCplusRegisters) draw(regs dpcplus.Registers) {
 		imgui.SameLine()
 		label = fmt.Sprintf("##f%dcount", i)
 		count := fmt.Sprintf("%02x", regs.FracFetcher[i].Count)
-		imguiLabel("Count")
+		imguiLabel(lit("Count"))
 		if imguiHexInput(label, 2, &count) {
 			win.img.dbg.PushFunction(func() {
 				b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
@@ -207,22 +186,22 @@ func (win *winDPCplusRegisters) draw(regs dpcplus.Registers) {
 	}
 	imgui.EndGroup()
 
-	// *** music fetchers grouping ***
 	imguiSeparator()
-
-	imgui.BeginGroup()
+	imgui.Spacing()
 
 	// loop over music fetchers
-	imgui.Text("Music Fetchers")
-	imgui.Spacing()
+	imgui.BeginGroup()
+	imguiColorText(lit("Music Fetchers"), win.img.cols.TitleBgActive)
 	for i := range len(regs.MusicFetcher) {
 		f := i
 
+		imgui.PushFont(win.img.fonts.smallerGui)
 		imguiLabel(fmt.Sprintf("%d.", f))
+		imgui.PopFont()
 
 		label := fmt.Sprintf("##m%dwaveform", i)
 		waveform := fmt.Sprintf("%08x", regs.MusicFetcher[i].Waveform)
-		imguiLabel("Waveform")
+		imguiLabel(lit("Waveform"))
 		if imguiHexInput(label, 8, &waveform) {
 			win.img.dbg.PushFunction(func() {
 				b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
@@ -233,7 +212,7 @@ func (win *winDPCplusRegisters) draw(regs dpcplus.Registers) {
 		imgui.SameLine()
 		label = fmt.Sprintf("##m%dfeq", i)
 		freq := fmt.Sprintf("%08x", regs.MusicFetcher[i].Freq)
-		imguiLabel("Freq")
+		imguiLabel(lit("Freq"))
 		if imguiHexInput(label, 8, &freq) {
 			win.img.dbg.PushFunction(func() {
 				b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
@@ -244,7 +223,7 @@ func (win *winDPCplusRegisters) draw(regs dpcplus.Registers) {
 		imgui.SameLine()
 		label = fmt.Sprintf("##m%dcount", i)
 		count := fmt.Sprintf("%08x", regs.MusicFetcher[i].Count)
-		imguiLabel("Count")
+		imguiLabel(lit("Count"))
 		if imguiHexInput(label, 8, &count) {
 			win.img.dbg.PushFunction(func() {
 				b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
@@ -253,4 +232,25 @@ func (win *winDPCplusRegisters) draw(regs dpcplus.Registers) {
 		}
 	}
 	imgui.EndGroup()
+
+	imguiSeparator()
+
+	rng := fmt.Sprintf("%08x", regs.RNG.Value)
+	imguiLabel(lit("Random Number Generator"))
+	if imguiHexInput("##rng", 8, &rng) {
+		win.img.dbg.PushFunction(func() {
+			b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
+			b.PutRegister("rng", rng)
+		})
+	}
+
+	imgui.SameLineV(0, 20)
+	imguiLabel(lit("Fast Fetch"))
+	ff := regs.FastFetch
+	if imgui.Checkbox("##fastfetch", &ff) {
+		win.img.dbg.PushFunction(func() {
+			b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
+			b.PutRegister("fastfetch", fmt.Sprintf("%v", ff))
+		})
+	}
 }

@@ -77,43 +77,43 @@ func (wm *manager) drawMenu() {
 	defer imgui.EndMainMenuBar()
 
 	// debugger menu
-	if imgui.BeginMenu("Debugger") {
+	if imgui.BeginMenu(lit("Debugger")) {
 		for _, m := range wm.menu[menuDebugger] {
 			wm.drawMenuEntry(m)
 		}
 
 		imguiSeparator()
 
-		if imgui.Selectable("  Reload") {
+		wm.drawMenuEntryAdhoc(lit("Reload"), func() {
 			wm.img.dbg.PushReload(nil)
-		}
+		})
 
-		// if imgui.Selectable("  Save ROM") {
+		// wm.drawMenuEntryAdhoc(lit("Save ROM"), func() {
 		// 	wm.img.dbg.PushFunction(func() {
-		// 		_, err := wm.img.dbg.VCS().(*hardware.VCS).Mem.Cart.ROMDump()
+		// 		_, err := wm.img.dbg.VCS().Mem.Cart.ROMDump()
 		// 		if err != nil {
 		// 			logger.Log(logger.Allow, "save rom", err.Error())
 		// 		}
 		// 	})
-		// }
+		// })
 
 		imguiSeparator()
 
-		if imgui.Selectable("  Arrange Windows") {
+		wm.drawMenuEntryAdhoc(lit("Arrange Windows"), func() {
 			wm.arrangeBySize = 1
-		}
+		})
 
 		imguiSeparator()
 
-		if imgui.Selectable("  Quit") {
+		wm.drawMenuEntryAdhoc(lit("Quit"), func() {
 			wm.img.term.pushCommand("QUIT")
-		}
+		})
 
 		imgui.EndMenu()
 	}
 
 	// vcs menu
-	if imgui.BeginMenu("VCS") {
+	if imgui.BeginMenu(lit("VCS")) {
 		for _, m := range wm.menu[menuVCS] {
 			wm.drawMenuEntry(m)
 		}
@@ -121,7 +121,7 @@ func (wm *manager) drawMenu() {
 	}
 
 	// tools menu
-	if imgui.BeginMenu("Tools") {
+	if imgui.BeginMenu(lit("Tools")) {
 		for _, m := range wm.menu[menuTools] {
 			wm.drawMenuEntry(m)
 		}
@@ -130,7 +130,7 @@ func (wm *manager) drawMenu() {
 
 	// cartridge menu. include test to see if menu should appear at all.
 	if slices.ContainsFunc(wm.menu[menuCart], wm.useMenuEntry) {
-		if imgui.BeginMenu("Cartridge") {
+		if imgui.BeginMenu(lit("Cartridge")) {
 			for _, m := range wm.menu[menuCart] {
 				wm.drawMenuEntry(m)
 			}
@@ -140,7 +140,7 @@ func (wm *manager) drawMenu() {
 
 	// coprocessor menu. include test to see if menu should appear at all.
 	if coproc := wm.img.cache.VCS.Mem.Cart.GetCoProc(); coproc != nil {
-		if imgui.BeginMenu(coproc.ProcessorID()) {
+		if imgui.BeginMenu(lit("Coprocessor")) {
 			for _, m := range wm.menu[menuCoProc] {
 				wm.drawMenuEntry(m)
 			}
@@ -150,7 +150,7 @@ func (wm *manager) drawMenu() {
 
 	// plusrom specific menus
 	if _, ok := wm.img.cache.VCS.Mem.Cart.GetContainer().(*plusrom.PlusROM); ok {
-		if imgui.BeginMenu("PlusROM") {
+		if imgui.BeginMenu(lit("PlusROM")) {
 			for _, m := range wm.menu[menuPlusROM] {
 				wm.drawMenuEntry(m)
 			}
@@ -160,7 +160,7 @@ func (wm *manager) drawMenu() {
 
 	// add atarivox savekey specific menu
 	if wm.img.cache.VCS.GetAtariVox() != nil {
-		if imgui.BeginMenu("AtariVox") {
+		if imgui.BeginMenu(lit("AtariVox")) {
 			for _, m := range wm.menu[menuAtariVox] {
 				wm.drawMenuEntry(m)
 			}
@@ -169,7 +169,7 @@ func (wm *manager) drawMenu() {
 	}
 
 	if wm.img.cache.VCS.GetSaveKey() != nil {
-		if imgui.BeginMenu("SaveKey") {
+		if imgui.BeginMenu(lit("SaveKey")) {
 			for _, m := range wm.menu[menuSaveKey] {
 				wm.drawMenuEntry(m)
 			}
@@ -291,7 +291,7 @@ func (wm *manager) drawMenu() {
 		imgui.PushStyleColor(imgui.StyleColorButton, wm.img.cols.HaltReason)
 		imgui.PushStyleColor(imgui.StyleColorButtonHovered, wm.img.cols.HaltReasonHovered)
 		imgui.PushStyleColor(imgui.StyleColorButtonActive, wm.img.cols.HaltReasonActive)
-		buttonFromRight(fmt.Sprintf("Halt for %s", haltReason.Reason),
+		buttonFromRight(concat(litf("Halt for"), lit(haltReason.Reason)),
 			func() {
 				if coprocessor.CoProcYieldType(haltReason.Reason) == coprocessor.YieldMemoryFault {
 					wm.debuggerWindows[winCoProcFaultsID].debuggerSetOpen(true)
@@ -310,9 +310,9 @@ func (wm *manager) drawMenu() {
 				imgui.Separator()
 				imgui.Spacing()
 			}
-			imgui.Textf("Frame: %d", haltReason.Coords.Frame)
-			imgui.Textf("Scanline: %d", haltReason.Coords.Scanline)
-			imgui.Textf("Clock: %d", haltReason.Coords.Clock)
+			imgui.Textf(lit("Frame: %d"), haltReason.Coords.Frame)
+			imgui.Textf(lit("Scanline: %d"), haltReason.Coords.Scanline)
+			imgui.Textf(lit("Clock: %d"), haltReason.Coords.Clock)
 		}, true)
 	}
 }
@@ -358,6 +358,14 @@ func (wm *manager) useMenuEntry(m menuEntry) bool {
 	return true
 }
 
+// some menu entries are not directly related to windows. the titles for these entries need some
+// additional indentation so that they match the formatting of titles drawn by drawMenuEntry()
+func (wm *manager) drawMenuEntryAdhoc(title string, f func()) {
+	if imgui.Selectable("  " + title) {
+		f()
+	}
+}
+
 func (wm *manager) drawMenuEntry(m menuEntry) {
 	if !wm.useMenuEntry(m) {
 		return
@@ -370,9 +378,9 @@ func (wm *manager) drawMenuEntry(m menuEntry) {
 	label := m.label
 	if w.debuggerIsOpen() {
 		// checkmark is unicode middle dot - code 00b7
-		label = fmt.Sprintf("· %s", label)
+		label = fmt.Sprintf("· %s", lit(label))
 	} else {
-		label = fmt.Sprintf("  %s", label)
+		label = fmt.Sprintf("  %s", lit(label))
 	}
 
 	// window menu entries are toggleable

@@ -16,8 +16,6 @@
 package sdlimgui
 
 import (
-	"fmt"
-
 	"github.com/jetsetilly/gopher2600/coprocessor"
 	"github.com/jetsetilly/gopher2600/hardware/memory/memorymap"
 	"github.com/jetsetilly/imgui-go/v5"
@@ -135,10 +133,10 @@ func (win *winRAM) draw(isPXE bool) {
 		// idx is based on original values of type uint16 so the type conversion is safe
 		if sp-memorymap.OriginRAM < uint16(idx) {
 			win.img.imguiTooltip(func() {
-				imguiColorLabel("in stack", win.img.cols.ValueStack)
+				imguiColorLabel(lit("in stack"), win.img.cols.ValueStack)
 				if v, ok := win.img.cache.VCS.CPU.PredictRTS(); ok {
 					imgui.Spacing()
-					imgui.Text(fmt.Sprintf("PC address in event of RTS: %04x", v))
+					imgui.Text(litf("PC address in event of RTS: $%04x", v))
 				}
 			}, true)
 			tooltipDrawn = true
@@ -153,7 +151,7 @@ func (win *winRAM) draw(isPXE bool) {
 		})
 	}
 
-	win.img.drawByteGrid("ramByteGrid", byteGridConfig{
+	win.img.drawByteGrid("##ramByteGrid", byteGridConfig{
 		origin: uint32(memorymap.OriginRAM),
 		data:   win.img.cache.VCS.Mem.RAM.RAM,
 		diff:   diff,

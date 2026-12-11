@@ -31,7 +31,7 @@ func (win *winPrefs) drawCRT() {
 		imgui.Separator()
 		imgui.Spacing()
 
-		if imgui.BeginTableV("crtprefs", 3, imgui.TableFlagsBordersInnerV, imgui.Vec2{}, 1.0) {
+		if imgui.BeginTableV("##crtprefs", 3, imgui.TableFlagsBordersInnerV, imgui.Vec2{}, 1.0) {
 			imgui.TableSetupColumnV("0", imgui.TableColumnFlagsWidthFixed, 250, 0)
 			imgui.TableSetupColumnV("1", imgui.TableColumnFlagsWidthFixed, 200, 1)
 			imgui.TableSetupColumnV("2", imgui.TableColumnFlagsWidthFixed, 200, 2)
@@ -84,14 +84,12 @@ func (win *winPrefs) drawCRT() {
 
 func (win *winPrefs) drawUsingBevel() bool {
 	bvl := win.img.crt.useBevel.Get().(bool)
-	if imgui.Checkbox("Use Bevel##bevel", &bvl) {
+	if imgui.Checkbox(lit("Use Bevel"), &bvl) {
 		win.img.crt.useBevel.Set(bvl)
 	}
-	imgui.PushFont(win.img.fonts.smallerGui)
-	imgui.PushTextWrapPos()
-	imgui.Text("There is currently only one bevel available. Future versions will allow a wider selection")
-	imgui.PopTextWrapPos()
-	imgui.PopFont()
+
+	win.img.imguiLongText("ONE_BEVEL")
+
 	imgui.Spacing()
 	imgui.Spacing()
 	return bvl
@@ -99,7 +97,7 @@ func (win *winPrefs) drawUsingBevel() bool {
 
 func (win *winPrefs) drawCurve() {
 	b := win.img.crt.curve.Get().(bool)
-	if imgui.Checkbox("Curve##curve", &b) {
+	if imgui.Checkbox(lit("Curve"), &b) {
 		win.img.crt.curve.Set(b)
 	}
 
@@ -115,7 +113,7 @@ func (win *winPrefs) drawCurve() {
 		label = "very curved"
 	}
 
-	if imgui.SliderFloatV("##curveamount", &f, 1.0, -0.5, label, 1.0) {
+	if imgui.SliderFloatV("##curveamount", &f, 1.0, -0.5, lit(label), 1.0) {
 		win.img.crt.curve.Set(true)
 		win.img.crt.curveAmount.Set(f)
 	}
@@ -123,7 +121,7 @@ func (win *winPrefs) drawCurve() {
 
 func (win *winPrefs) drawEnvironment() {
 	b := win.img.crt.ambientTint.Get().(bool)
-	if imgui.Checkbox("Blue Ambient Light##blueambientlight", &b) {
+	if imgui.Checkbox(lit("Blue Ambient Light"), &b) {
 		win.img.crt.ambientTint.Set(b)
 	}
 
@@ -136,7 +134,7 @@ func (win *winPrefs) drawEnvironment() {
 
 func (win *winPrefs) drawMask() {
 	b := win.img.crt.mask.Get().(bool)
-	if imgui.Checkbox("Shadow Mask##mask", &b) {
+	if imgui.Checkbox(lit("Shadow Mask"), &b) {
 		win.img.crt.mask.Set(b)
 	}
 
@@ -154,7 +152,7 @@ func (win *winPrefs) drawMask() {
 		label = "very faint"
 	}
 
-	if imgui.SliderFloatV("##maskintensity", &f, 0.025, 0.125, label, 1.0) {
+	if imgui.SliderFloatV("##maskintensity", &f, 0.025, 0.125, lit(label), 1.0) {
 		win.img.crt.mask.Set(true)
 		win.img.crt.maskIntensity.Set(f)
 	}
@@ -162,7 +160,7 @@ func (win *winPrefs) drawMask() {
 
 func (win *winPrefs) drawScanlines() {
 	b := win.img.crt.scanlines.Get().(bool)
-	if imgui.Checkbox("Scanlines##scanlines", &b) {
+	if imgui.Checkbox(lit("Scanlines"), &b) {
 		win.img.crt.scanlines.Set(b)
 	}
 
@@ -180,7 +178,7 @@ func (win *winPrefs) drawScanlines() {
 		label = "very faint"
 	}
 
-	if imgui.SliderFloatV("##scanlinesintensity", &f, 0.025, 0.125, label, 1.0) {
+	if imgui.SliderFloatV("##scanlinesintensity", &f, 0.025, 0.125, lit(label), 1.0) {
 		win.img.crt.scanlines.Set(true)
 		win.img.crt.scanlinesIntensity.Set(f)
 	}
@@ -188,7 +186,7 @@ func (win *winPrefs) drawScanlines() {
 
 func (win *winPrefs) drawInterference() {
 	b := win.img.crt.rfInterference.Get().(bool)
-	if imgui.Checkbox("RF Noise / Ghosting##interference", &b) {
+	if imgui.Checkbox(lit("Interference/Ghosting"), &b) {
 		win.img.crt.rfInterference.Set(b)
 	}
 
@@ -206,7 +204,7 @@ func (win *winPrefs) drawInterference() {
 		label = "very low"
 	}
 
-	if imgui.SliderFloatV("##rfnoiselevel", &f, 0.05, 0.2, label, 1.0) {
+	if imgui.SliderFloatV("##rfnoiselevel", &f, 0.05, 0.2, lit(label), 1.0) {
 		win.img.crt.rfInterference.Set(true)
 		win.img.crt.rfNoiseLevel.Set(f)
 	}
@@ -223,36 +221,36 @@ func (win *winPrefs) drawInterference() {
 		label = "very low"
 	}
 
-	if imgui.SliderFloatV("##rfghostinglevel", &f, 0.05, 0.2, label, 1.0) {
+	if imgui.SliderFloatV("##rfghostinglevel", &f, 0.05, 0.2, lit(label), 1.0) {
 		win.img.crt.rfInterference.Set(true)
 		win.img.crt.rfGhostingLevel.Set(f)
 	}
 }
 
 func (win *winPrefs) drawChromaticAberration() {
-	imgui.Text("Chromatic Aberration")
+	imgui.Text(lit("Chromatic Aberration"))
 	f := float32(win.img.crt.chromaticAberration.Get().(float64))
 
 	var label string
 
-	if f >= 1.5 {
+	if f >= 0.15 {
 		label = "very high"
-	} else if f >= 1.00 {
+	} else if f >= 0.10 {
 		label = "high"
-	} else if f >= 0.50 {
+	} else if f >= 0.05 {
 		label = "low"
 	} else {
 		label = "very low"
 	}
 
-	if imgui.SliderFloatV("##aberration", &f, 0.0, 0.2, label, 1.0) {
+	if imgui.SliderFloatV("##aberration", &f, 0.0, 0.2, lit(label), 1.0) {
 		win.img.crt.chromaticAberration.Set(f)
 	}
 }
 
 func (win *winPrefs) drawPhosphor() {
 	b := win.img.crt.phosphor.Get().(bool)
-	if imgui.Checkbox("Phosphor##phosphor", &b) {
+	if imgui.Checkbox(lit("Phosphor"), &b) {
 		win.img.crt.phosphor.Set(b)
 	}
 
@@ -271,7 +269,7 @@ func (win *winPrefs) drawPhosphor() {
 		label = "very fast"
 	}
 
-	if imgui.SliderFloatV("##phosphorlatency", &f, 0.8, 0.0, label, 1.0) {
+	if imgui.SliderFloatV("##phosphorlatency", &f, 0.8, 0.0, lit(label), 1.0) {
 		win.img.crt.phosphor.Set(true)
 		win.img.crt.phosphorLatency.Set(f)
 	}
@@ -289,14 +287,14 @@ func (win *winPrefs) drawPhosphor() {
 		label = "very low bloom"
 	}
 
-	if imgui.SliderFloatV("##phosphorbloom", &g, 0.20, 2.20, label, 1.0) {
+	if imgui.SliderFloatV("##phosphorbloom", &g, 0.20, 2.20, lit(label), 1.0) {
 		win.img.crt.phosphor.Set(true)
 		win.img.crt.phosphorBloom.Set(g)
 	}
 }
 
 func (win *winPrefs) drawSharpness() {
-	imgui.Text("Sharpness")
+	imgui.Text(lit("Sharpness"))
 
 	f := float32(win.img.crt.sharpness.Get().(float64))
 
@@ -312,13 +310,13 @@ func (win *winPrefs) drawSharpness() {
 		label = "very sharp"
 	}
 
-	if imgui.SliderFloatV("##sharpness", &f, 0.1, 1.1, label, 1.0) {
+	if imgui.SliderFloatV("##sharpness", &f, 0.1, 1.1, lit(label), 1.0) {
 		win.img.crt.sharpness.Set(f)
 	}
 }
 
 func (win *winPrefs) drawBlackLevel() {
-	imgui.Text("Black Level")
+	imgui.Text(lit("Black Level"))
 
 	f := float32(win.img.crt.blackLevel.Get().(float64))
 
@@ -332,7 +330,7 @@ func (win *winPrefs) drawBlackLevel() {
 		label = "dark"
 	}
 
-	if imgui.SliderFloatV("##blacklevel", &f, 0.00, 0.20, label, 1.0) {
+	if imgui.SliderFloatV("##blacklevel", &f, 0.00, 0.20, lit(label), 1.0) {
 		win.img.crt.phosphor.Set(true)
 		win.img.crt.blackLevel.Set(f)
 	}
@@ -340,7 +338,7 @@ func (win *winPrefs) drawBlackLevel() {
 
 func (win *winPrefs) drawRoundedCorners() {
 	b := win.img.crt.roundedCorners.Get().(bool)
-	if imgui.Checkbox("Rounded Corners##roundedcorners", &b) {
+	if imgui.Checkbox(lit("Rounded Corners"), &b) {
 		win.img.crt.roundedCorners.Set(b)
 	}
 
@@ -358,7 +356,7 @@ func (win *winPrefs) drawRoundedCorners() {
 		label = "hardly round at all"
 	}
 
-	if imgui.SliderFloatV("##roundedcornersamount", &f, 0.02, 0.09, label, 1.0) {
+	if imgui.SliderFloatV("##roundedcornersamount", &f, 0.02, 0.09, lit(label), 1.0) {
 		win.img.crt.roundedCorners.Set(true)
 		win.img.crt.roundedCornersAmount.Set(f)
 	}
@@ -366,14 +364,14 @@ func (win *winPrefs) drawRoundedCorners() {
 
 func (win *winPrefs) drawShine() {
 	b := win.img.crt.shine.Get().(bool)
-	if imgui.Checkbox("Shine##shine", &b) {
+	if imgui.Checkbox(lit("Shine"), &b) {
 		win.img.crt.shine.Set(b)
 	}
 }
 
 func (win *winPrefs) drawPixelPerfect() bool {
 	b := win.img.crt.pixelPerfect.Get().(bool)
-	if imgui.Checkbox("Pixel Perfect##pixelpefect", &b) {
+	if imgui.Checkbox(lit("Pixel Perfect"), &b) {
 		win.img.crt.pixelPerfect.Set(b)
 	}
 
@@ -394,7 +392,7 @@ func (win *winPrefs) drawPixelPerfect() bool {
 		}
 
 		imgui.PushItemWidth(imguiRemainingWinWidth() * 0.75)
-		if imgui.SliderFloatV("##pixelperfectfade", &f, 0.0, 0.8, label, 1.0) {
+		if imgui.SliderFloatV("##pixelperfectfade", &f, 0.0, 0.8, lit(label), 1.0) {
 			win.img.crt.pixelPerfectFade.Set(f)
 		}
 		imgui.PopItemWidth()

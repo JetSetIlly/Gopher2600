@@ -16,8 +16,6 @@
 package sdlimgui
 
 import (
-	"fmt"
-
 	"github.com/jetsetilly/gopher2600/coprocessor/developer/dwarf"
 	"github.com/jetsetilly/imgui-go/v5"
 )
@@ -63,8 +61,7 @@ func (win *winCoProcFunctions) debuggerDraw() bool {
 	imgui.SetNextWindowSizeV(imgui.Vec2{X: 400, Y: 655}, imgui.ConditionFirstUseEver)
 	win.img.setReasonableWindowConstraints()
 
-	title := fmt.Sprintf("%s %s", coproc.ProcessorID(), winCoProcFunctionsID)
-	if imgui.BeginV(win.debuggerID(title), &win.debuggerOpen, imgui.WindowFlagsNone) {
+	if imgui.BeginV(win.debuggerID(winCoProcFunctionsID), &win.debuggerOpen, imgui.WindowFlagsNone) {
 		win.draw()
 	}
 
@@ -77,12 +74,12 @@ func (win *winCoProcFunctions) debuggerDraw() bool {
 func (win *winCoProcFunctions) draw() {
 	win.img.dbg.CoProcDev.BorrowSource(func(src *dwarf.Source) {
 		if src == nil {
-			imgui.Text("No source files available")
+			imgui.Text(lit("No source files available"))
 			return
 		}
 
 		if len(src.FunctionNames) == 0 {
-			imgui.Text("No functions defined")
+			imgui.Text(lit("No functions defined"))
 			return
 		}
 
@@ -97,8 +94,8 @@ func (win *winCoProcFunctions) draw() {
 		}
 
 		width := imgui.ContentRegionAvail().X
-		imgui.TableSetupColumnV("Name", imgui.TableColumnFlagsPreferSortDescending|imgui.TableColumnFlagsNoHide, width*0.5, 0)
-		imgui.TableSetupColumnV("File", imgui.TableColumnFlagsNoSort, width*0.5, 1)
+		imgui.TableSetupColumnV(lit("Name"), imgui.TableColumnFlagsPreferSortDescending|imgui.TableColumnFlagsNoHide, width*0.5, 0)
+		imgui.TableSetupColumnV(lit("File"), imgui.TableColumnFlagsNoSort, width*0.5, 1)
 
 		imgui.TableSetupScrollFreeze(0, 1)
 		imgui.TableHeadersRow()

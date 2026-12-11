@@ -66,7 +66,7 @@ func (win *winPorts) debuggerDraw() bool {
 }
 
 func (win *winPorts) draw() {
-	if imgui.BeginTableV("riotSWCHx", 6, imgui.TableFlagsNone, imgui.Vec2{}, 0) {
+	if imgui.BeginTableV("##riotSWCHx", 6, imgui.TableFlagsNone, imgui.Vec2{}, 0) {
 		// CPU written SWCHx values
 		imgui.TableNextRow()
 		imgui.TableNextColumn()
@@ -170,7 +170,7 @@ func (win *winPorts) draw() {
 
 	imgui.Separator()
 
-	if imgui.BeginTableV("riotINPTx", 6, imgui.TableFlagsSizingStretchProp, imgui.Vec2{}, 0) {
+	if imgui.BeginTableV("##riotINPTx", 6, imgui.TableFlagsSizingStretchProp, imgui.Vec2{}, 0) {
 		imgui.TableNextRow()
 
 		imgui.TableNextColumn()
@@ -307,13 +307,13 @@ func (win *winPorts) draw() {
 		})
 	}
 
-	if imgui.Checkbox("Latch", &latch) {
+	if imgui.Checkbox(lit("Latch"), &latch) {
 		updateVBLANK()
 	}
 
 	imgui.SameLineV(0, 20)
 
-	if imgui.Checkbox("Ground", &ground) {
+	if imgui.Checkbox(lit("Ground"), &ground) {
 		updateVBLANK()
 	}
 }

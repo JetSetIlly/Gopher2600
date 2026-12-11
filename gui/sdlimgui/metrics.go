@@ -16,6 +16,7 @@
 package sdlimgui
 
 import (
+	"fmt"
 	"runtime"
 	"time"
 
@@ -44,8 +45,8 @@ func (m *metric) update() {
 
 func (m *metric) draw() {
 	const MB = 1048576
-	imgui.Textf("Used = %v MB\n", m.memstats.Alloc/MB)
-	imgui.Textf("Reserved = %v MB\n", m.memstats.Sys/MB)
-	imgui.Textf("GC Sweeps = %v", m.memstats.NumGC)
-	imgui.Textf("GC CPU %% = %.2f%%", m.memstats.GCCPUFraction*100)
+	imgui.Text(lit("Used") + fmt.Sprintf(" = %v MB\n", m.memstats.Alloc/MB))
+	imgui.Text(lit("Reserved") + fmt.Sprintf(" = %v MB\n", m.memstats.Sys/MB))
+	imgui.Text(lit("GC Sweeps") + fmt.Sprintf(" = %v", m.memstats.NumGC))
+	imgui.Text(lit("GC CPU") + fmt.Sprintf(" = %.2f%%", m.memstats.GCCPUFraction*100))
 }

@@ -291,7 +291,7 @@ func (win *winSelectROM) draw() {
 
 	imgui.BeginGroup()
 
-	if imgui.Button(fmt.Sprintf("%c Parent", fonts.BackArrow)) {
+	if imgui.Button(iconText(lit("Parent"), fonts.BackArrow)) {
 		win.path.Set <- archivefs.Options{Path: filepath.Dir(win.results.Dir)}
 		win.scrollToTop = true
 	}
@@ -406,16 +406,16 @@ func (win *winSelectROM) draw() {
 		imgui.SetNextItemOpen(win.informationOpen, imgui.ConditionAlways)
 		selectedName := win.selectedName
 		if len(selectedName) == 0 {
-			selectedName = "No ROM Selected"
+			selectedName = lab("No ROM Selected")
 		}
 		if !imgui.CollapsingHeaderV(selectedName, imgui.TreeNodeFlagsNone) {
 			win.informationOpen = false
 		} else {
 			win.informationOpen = true
-			if imgui.BeginTable("#properties", 3) {
-				imgui.TableSetupColumnV("#information", imgui.TableColumnFlagsWidthStretch, -1, 0)
-				imgui.TableSetupColumnV("#spacingA", imgui.TableColumnFlagsWidthFixed, -1, 1)
-				imgui.TableSetupColumnV("#boxart", imgui.TableColumnFlagsWidthFixed, -1, 2)
+			if imgui.BeginTable("##properties", 3) {
+				imgui.TableSetupColumnV("##information", imgui.TableColumnFlagsWidthStretch, -1, 0)
+				imgui.TableSetupColumnV("##spacingA", imgui.TableColumnFlagsWidthFixed, -1, 1)
+				imgui.TableSetupColumnV("##boxart", imgui.TableColumnFlagsWidthFixed, -1, 2)
 
 				// property table. we measure the height of this table to
 				// help centering the box art image in the next column
@@ -423,8 +423,8 @@ func (win *winSelectROM) draw() {
 				imgui.TableNextColumn()
 				propertyTableTop := imgui.CursorPosY()
 				if imgui.BeginTable("#properties", 2) {
-					imgui.TableSetupColumnV("#category", imgui.TableColumnFlagsWidthFixed, -1, 0)
-					imgui.TableSetupColumnV("#detail", imgui.TableColumnFlagsWidthFixed, -1, 1)
+					imgui.TableSetupColumnV("##category", imgui.TableColumnFlagsWidthFixed, -1, 0)
+					imgui.TableSetupColumnV("##detail", imgui.TableColumnFlagsWidthFixed, -1, 1)
 
 					// wrap text
 					imgui.PushTextWrapPosV(imgui.CursorPosX() + imgui.ContentRegionAvail().X)
@@ -432,7 +432,7 @@ func (win *winSelectROM) draw() {
 
 					imgui.TableNextRow()
 					imgui.TableNextColumn()
-					imgui.Text("Name")
+					imgui.Text(lit("Name"))
 					imgui.TableNextColumn()
 					if win.selectedProperties.IsValid() {
 						imgui.Text(win.selectedProperties.Name)
@@ -443,7 +443,7 @@ func (win *winSelectROM) draw() {
 					imgui.TableNextRow()
 					imgui.TableNextColumn()
 					imgui.AlignTextToFramePadding()
-					imgui.Text("Mapper")
+					imgui.Text(lit("Mapper"))
 					imgui.TableNextColumn()
 					if previewResults != nil {
 						imgui.Text(previewResults.VCS.Mem.Cart.ID())
@@ -456,7 +456,7 @@ func (win *winSelectROM) draw() {
 
 					drawDisabled(true, func() {
 						imgui.AlignTextToFramePadding()
-						imgui.Text("Television")
+						imgui.Text(lit("Television"))
 						imgui.TableNextColumn()
 						if previewResults != nil {
 							imgui.SetNextItemWidth(80)
@@ -475,7 +475,7 @@ func (win *winSelectROM) draw() {
 						imgui.TableNextColumn()
 
 						imgui.AlignTextToFramePadding()
-						imgui.Text("Players")
+						imgui.Text(lit("Players"))
 						imgui.TableNextColumn()
 						if previewResults != nil {
 							imgui.SetNextItemWidth(100)
@@ -506,7 +506,7 @@ func (win *winSelectROM) draw() {
 						imgui.TableNextRow()
 						imgui.TableNextColumn()
 						imgui.AlignTextToFramePadding()
-						imgui.Text("Manufacturer")
+						imgui.Text(lit("Manufacturer"))
 						imgui.TableNextColumn()
 						imgui.Text(win.selectedProperties.Manufacturer)
 					}
@@ -514,7 +514,7 @@ func (win *winSelectROM) draw() {
 						imgui.TableNextRow()
 						imgui.TableNextColumn()
 						imgui.AlignTextToFramePadding()
-						imgui.Text("Rarity")
+						imgui.Text(lit("Rarity"))
 						imgui.TableNextColumn()
 						imgui.Text(win.selectedProperties.Rarity)
 					}
@@ -522,7 +522,7 @@ func (win *winSelectROM) draw() {
 						imgui.TableNextRow()
 						imgui.TableNextColumn()
 						imgui.AlignTextToFramePadding()
-						imgui.Text("Model")
+						imgui.Text(lit("Model"))
 						imgui.TableNextColumn()
 						imgui.Text(win.selectedProperties.Model)
 					}
@@ -531,7 +531,7 @@ func (win *winSelectROM) draw() {
 						imgui.TableNextRow()
 						imgui.TableNextColumn()
 						imgui.AlignTextToFramePadding()
-						imgui.Text("Note")
+						imgui.Text(lit("Note"))
 						imgui.TableNextColumn()
 						imgui.Text(win.selectedProperties.Note)
 					}
@@ -571,7 +571,7 @@ func (win *winSelectROM) draw() {
 
 		imguiSeparator()
 
-		if imgui.Button("Cancel") {
+		if imgui.Button(lit("Cancel")) {
 			// close rom selected in both the debugger and playmode
 			win.debuggerSetOpen(false)
 			win.playmodeSetOpen(false)
@@ -582,9 +582,9 @@ func (win *winSelectROM) draw() {
 
 			// load or reload button
 			if win.results.Selected == win.img.cache.VCS.Mem.Cart.Filename {
-				s = fmt.Sprintf("Reload %s", win.selectedName)
+				s = litf("Reload %s", win.selectedName)
 			} else {
-				s = fmt.Sprintf("Load %s", win.selectedName)
+				s = litf("Load %s", win.selectedName)
 			}
 
 			// only show load cartridge button if the file is being
@@ -601,16 +601,16 @@ func (win *winSelectROM) draw() {
 
 	imgui.EndGroup()
 
-	const romSelectPopupID = "romSelectPopupID"
+	const romSelectPopupID = "##romSelectPopupID"
 	if imgui.IsItemHovered() && imgui.IsMouseDown(1) {
 		imgui.OpenPopup(romSelectPopupID)
 	}
 
 	if imgui.BeginPopup(romSelectPopupID) {
-		imgui.Text("Show Options")
+		imgui.Text(lit("Show Options"))
 		imguiSeparator()
-		imgui.Checkbox("All Files", &win.showAll)
-		imgui.Checkbox("Hidden", &win.showHidden)
+		imgui.Checkbox(lit("All Files"), &win.showAll)
+		imgui.Checkbox(lit("Hidden"), &win.showHidden)
 		imgui.EndPopup()
 	}
 }

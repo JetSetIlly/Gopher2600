@@ -73,7 +73,7 @@ func (win *winPrefs) drawColour() {
 
 	imgui.Spacing()
 	grayscale := specification.ColourGen.Grayscale.Get().(bool)
-	if imgui.Checkbox("Black & White", &grayscale) {
+	if imgui.Checkbox(lit("Black & White"), &grayscale) {
 		specification.ColourGen.Grayscale.Set(grayscale)
 	}
 	imgui.Spacing()
@@ -96,20 +96,20 @@ func (win *winPrefs) drawColour() {
 		switch win.img.cache.TV.GetFrameInfo().Spec.ID {
 		case specification.SpecNTSC.ID:
 			imgui.Spacing()
-			if imgui.CollapsingHeader("NTSC Colour Signal") {
+			if imgui.CollapsingHeader(lab("NTSC Colour Signal")) {
 				imgui.Spacing()
 				win.drawNTSCPhaseAdj()
 			}
 		case specification.SpecPAL.ID:
 			imgui.Spacing()
-			if imgui.CollapsingHeader("PAL Colour Signal") {
+			if imgui.CollapsingHeader(lab("PAL Colour Signal")) {
 				imgui.Spacing()
 				win.drawPALPhaseAdj()
 			}
 		case specification.SpecSECAM.ID:
 			imgui.Spacing()
 			naive := specification.ColourGen.NaiveSECAM.Get().(bool)
-			if imgui.Checkbox("Naive SECAM Signal", &naive) {
+			if imgui.Checkbox(lit("Naive SECAM Signal"), &naive) {
 				specification.ColourGen.NaiveSECAM.Set(naive)
 			}
 		}
@@ -120,7 +120,7 @@ func (win *winPrefs) drawBrightness(adjust *colourgen.Adjust) {
 	imgui.BeginGroup()
 	defer imgui.EndGroup()
 
-	imgui.Text(fmt.Sprintf("%c Brightness", fonts.TVBrightness))
+	imgui.Text(iconText(lit("Brightness"), fonts.TVBrightness))
 
 	f := float32(adjust.Brightness.Get().(float64))
 
@@ -137,7 +137,7 @@ func (win *winPrefs) drawContrast(adjust *colourgen.Adjust) {
 	imgui.BeginGroup()
 	defer imgui.EndGroup()
 
-	imgui.Text(fmt.Sprintf("%c Contrast", fonts.TVContrast))
+	imgui.Text(iconText(lit("Contrast"), fonts.TVContrast))
 
 	f := float32(adjust.Contrast.Get().(float64))
 
@@ -154,7 +154,7 @@ func (win *winPrefs) drawSaturation(adjust *colourgen.Adjust) {
 	imgui.BeginGroup()
 	defer imgui.EndGroup()
 
-	imgui.Text(fmt.Sprintf("%c Saturation", fonts.TVSaturation))
+	imgui.Text(iconText(lit("Saturation"), fonts.TVSaturation))
 
 	f := float32(adjust.Saturation.Get().(float64))
 
@@ -171,7 +171,7 @@ func (win *winPrefs) drawHue(adjust *colourgen.Adjust) {
 	imgui.BeginGroup()
 	defer imgui.EndGroup()
 
-	imgui.Text(fmt.Sprintf("%c Hue", fonts.TVHue))
+	imgui.Text(iconText(lit("Hue"), fonts.TVHue))
 
 	f := float32(adjust.Hue.Get().(float64))
 
@@ -193,7 +193,7 @@ func (win *winPrefs) drawNTSCPhaseAdj() {
 	f := float32(specification.ColourGen.AdjustNTSC.Phase.Get().(float64))
 
 	imgui.AlignTextToFramePadding()
-	imgui.Text("Phase Adjust")
+	imgui.Text(lit("Phase Adjust"))
 	imgui.SameLineV(0, 5)
 
 	if imgui.SliderFloatV("##ntscphaseadj", &f, -10, 10, "%0.2f", imgui.SliderFlagsNone) {
@@ -208,7 +208,7 @@ func (win *winPrefs) drawPALPhaseAdj() {
 	f := float32(specification.ColourGen.AdjustPAL.Phase.Get().(float64))
 
 	imgui.AlignTextToFramePadding()
-	imgui.Text("Phase Adjust")
+	imgui.Text(lit("Phase Adjust"))
 	imgui.SameLineV(0, 5)
 
 	if imgui.SliderFloatV("##palphaseadj", &f, -10, 10, "%0.2f", imgui.SliderFlagsNone) {
@@ -219,15 +219,15 @@ func (win *winPrefs) drawPALPhaseAdj() {
 func (win *winPrefs) drawVSYNC() {
 	var label string
 
-	if imgui.CollapsingHeader("Synchronisation") {
+	if imgui.CollapsingHeader(lab("Synchronisation")) {
 		imgui.Spacing()
-		imgui.Text("VSYNC Scanlines Required")
+		imgui.Text(lit("VSYNC Scanlines Required"))
 		scanlines := int32(win.img.dbg.VCS().Env.Prefs.TV.VSYNCscanlines.Get().(int))
 
 		if scanlines == 1 {
-			label = fmt.Sprintf("%d scanline", scanlines)
+			label = litf("%d scanline", scanlines)
 		} else {
-			label = fmt.Sprintf("%d scanlines", scanlines)
+			label = litf("%d scanlines", scanlines)
 		}
 
 		if imgui.SliderIntV("##vsyncScanlines", &scanlines, 0, 4, label, 1.0) {
@@ -236,18 +236,18 @@ func (win *winPrefs) drawVSYNC() {
 		win.img.imguiTooltipSimple("Number of scanlines for valid VSYNC")
 
 		imgui.Spacing()
-		prefsCheckbox(&win.img.dbg.VCS().Env.Prefs.TV.VSYNCimmedateSync, "Immediate Synchronisation")
+		prefsCheckbox(&win.img.dbg.VCS().Env.Prefs.TV.VSYNCimmedateSync, lit("Immediate synchronisation"))
 		win.img.imguiTooltipSimple("Whether the screen should synchroise immediately")
 
 		drawDisabled(win.img.dbg.VCS().Env.Prefs.TV.VSYNCimmedateSync.Get().(bool), func() {
-			prefsCheckbox(&win.img.dbg.VCS().Env.Prefs.TV.VSYNCsyncedOnStart, "Synchronised on start")
+			prefsCheckbox(&win.img.dbg.VCS().Env.Prefs.TV.VSYNCsyncedOnStart, lit("Synchronised on start"))
 			win.img.imguiTooltipSimple("No visible synchronisation on start")
 		})
 
-		prefsCheckbox(&win.img.dbg.VCS().Env.Prefs.TV.HaltChangedVSYNC, "Abort on bad VSYNC")
+		prefsCheckbox(&win.img.dbg.VCS().Env.Prefs.TV.HaltChangedVSYNC, lit("Abort on bad VSYNC"))
 		win.img.imguiTooltipSimple("Enter debugger when VSYNC is bad")
 
-		prefsCheckbox(&win.img.dbg.VCS().Env.Prefs.TV.HaltChangedVBLANK, "Abort on changed VBLANK bounds")
+		prefsCheckbox(&win.img.dbg.VCS().Env.Prefs.TV.HaltChangedVBLANK, lit("Abort on changed VBLANK bounds"))
 		win.img.imguiTooltipSimple("Enter debugger when use of VBLANK changes")
 	}
 }

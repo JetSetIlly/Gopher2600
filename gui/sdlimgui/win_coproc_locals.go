@@ -71,8 +71,7 @@ func (win *winCoProcLocals) debuggerDraw() bool {
 	imgui.SetNextWindowSizeV(imgui.Vec2{X: 520, Y: 390}, imgui.ConditionFirstUseEver)
 	win.img.setReasonableWindowConstraints()
 
-	title := fmt.Sprintf("%s %s", coproc.ProcessorID(), winCoProcLocalsID)
-	if imgui.BeginV(win.debuggerID(title), &win.debuggerOpen, imgui.WindowFlagsNone) {
+	if imgui.BeginV(win.debuggerID(winCoProcLocalsID), &win.debuggerOpen, imgui.WindowFlagsNone) {
 		win.draw()
 	}
 
@@ -98,7 +97,7 @@ func (win *winCoProcLocals) draw() {
 	win.img.dbg.CoProcDev.BorrowSource(func(src *dwarf.Source) {
 		if src == nil || len(src.Filenames) == 0 {
 			imgui.AlignTextToFramePadding()
-			imgui.Text("No source files available")
+			imgui.Text(lit("No source files available"))
 			return
 		}
 
@@ -118,30 +117,21 @@ func (win *winCoProcLocals) draw() {
 		// variables available to display
 		if len(viewedLocals) == 0 {
 			imgui.AlignTextToFramePadding()
-			imgui.Text("No local variables currently visible")
+			imgui.Text(lit("No local variables currently visible"))
 			return
 		}
 
 		// strobe information at the top of the window
 		ln := src.SourceLineByAddr(viewedAddr)
 		imgui.AlignTextToFramePadding()
-		imgui.Text(fmt.Sprintf("%s line %d", ln.File.ShortFilename, ln.LineNumber))
+		imgui.Text(litf("%s line %d", ln.File.ShortFilename, ln.LineNumber))
 		imgui.SameLineV(0, 15)
 		if strobe.Enabled {
-			if imgui.Button("Remove Strobe") {
+			if imgui.Button(lit("Remove Strobe")) {
 				win.img.dbg.CoProcDev.EnableStrobe(false, viewedAddr)
 			}
-
-			// the addr and the line from that address are for the current yield
-			// point. for the tooltip however, we want to use the strobe addr
-			//
-			// if strobe line is different to yield line then show the tooltip
-			sln := src.SourceLineByAddr(strobe.Address)
-			if sln != ln {
-				win.img.imguiTooltipSimple(fmt.Sprintf("Strobe is currently set to:\n%s line %d", sln.File.ShortFilename, sln.LineNumber))
-			}
 		} else {
-			if imgui.Button("Set Strobe") {
+			if imgui.Button(lit("Set Strobe")) {
 				win.img.dbg.CoProcDev.EnableStrobe(true, viewedAddr)
 			}
 		}
@@ -164,9 +154,9 @@ func (win *winCoProcLocals) draw() {
 		// setup columns. the labelling column 2 depends on whether the coprocessor
 		// development instance has source available to it
 		width := imgui.ContentRegionAvail().X
-		imgui.TableSetupColumnV("Name", imgui.TableColumnFlagsNoSort, width*0.40, 1)
-		imgui.TableSetupColumnV("Type", imgui.TableColumnFlagsNoSort, width*0.30, 2)
-		imgui.TableSetupColumnV("Value", imgui.TableColumnFlagsNoSort, width*0.30, 3)
+		imgui.TableSetupColumnV(lit("Name"), imgui.TableColumnFlagsNoSort, width*0.40, 1)
+		imgui.TableSetupColumnV(lit("Type"), imgui.TableColumnFlagsNoSort, width*0.30, 2)
+		imgui.TableSetupColumnV(lit("Value"), imgui.TableColumnFlagsNoSort, width*0.30, 3)
 
 		imgui.TableSetupScrollFreeze(0, 1)
 		imgui.TableHeadersRow()
@@ -183,9 +173,8 @@ func (win *winCoProcLocals) draw() {
 			imgui.Spacing()
 			imgui.Separator()
 			imgui.Spacing()
-			imgui.Checkbox("Hide unlocatable variables", &win.showLocatableOnly)
-			win.img.imguiTooltipSimple(`A unlocatable variable is a variable has been
-removed by the compiler's optimisation process`)
+			imgui.Checkbox(lit("Hide unlocatable variables"), &win.showLocatableOnly)
+			win.img.imguiTooltipSimple(llit("UNLOCATED_VARB"))
 			win.filter.draw("##localsFilter")
 		})
 	})
@@ -238,7 +227,7 @@ func (win *winCoProcLocals) drawVariable(varb *dwarf.SourceVariable, indentLevel
 		imgui.TableNextColumn()
 		imgui.Text(varb.Type.Name)
 		imgui.TableNextColumn()
-		imgui.Text("not locatable")
+		imgui.Text(lit("not locatable"))
 		return
 	}
 

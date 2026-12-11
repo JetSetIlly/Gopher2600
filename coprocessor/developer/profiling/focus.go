@@ -36,8 +36,5 @@ func (k Focus) String() string {
 	case FocusOverscan:
 		return "Overscan"
 	}
-	return "All"
+	return "Frame"
 }
-
-// List of Focus values as strings
-var FocusOptions = []string{"All", "VBLANK", "Screen", "Overscan"}

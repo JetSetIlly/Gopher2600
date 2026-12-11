@@ -22,8 +22,7 @@ import (
 	"github.com/jetsetilly/imgui-go/v5"
 )
 
-const winTIAAudioID = "TIA Audio"
-const winTIAAudioMenu = "TIA (Audio)"
+const winTIAAudioID = "TIA (Audio)"
 
 type winTIAAudio struct {
 	debuggerWin

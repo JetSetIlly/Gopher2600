@@ -219,7 +219,7 @@ func (win *winCDFStreams) draw(regs cdf.Registers, static mapper.CartStatic) {
 
 			// Have to use ImageButton() rather than Image() because we want to use
 			// drag and drop
-			imgui.ImageButton(fmt.Sprintf("dnd_%d", i), imgui.TextureID(win.streamTextures[i].getID()), imgui.Vec2{
+			imgui.ImageButton(fmt.Sprintf("##dnd_%d", i), imgui.TextureID(win.streamTextures[i].getID()), imgui.Vec2{
 				X: float32(win.pixelsSize.X) * (scaling + 1),
 				Y: float32(win.pixelsSize.Y) * scaling,
 			})
@@ -285,7 +285,7 @@ func (win *winCDFStreams) draw(regs cdf.Registers, static mapper.CartStatic) {
 			imgui.PopStyleColorV(4)
 
 			win.img.imguiTooltip(func() {
-				imgui.Text("Datastream ")
+				imgui.Text(lit("Datastream"))
 				imgui.SameLine()
 				imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.DisasmLocation)
 				imgui.Text(fmt.Sprintf("%d", i))
@@ -295,13 +295,13 @@ func (win *winCDFStreams) draw(regs cdf.Registers, static mapper.CartStatic) {
 				imgui.Separator()
 				imgui.Spacing()
 
-				imgui.Text("Pointer:")
+				imgui.Text(lit("Pointer") + ":")
 				imgui.SameLine()
 				imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.DisasmAddress)
 				imgui.Text(fmt.Sprintf("%08x", regs.Datastream[i].AfterCALLFN))
 				imgui.PopStyleColor()
 
-				imgui.Text("Increment:")
+				imgui.Text(lit("Increment") + ":")
 				imgui.SameLine()
 				imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.DisasmAddress)
 				imgui.Text(fmt.Sprintf("%08x", regs.Datastream[i].Increment))
@@ -379,7 +379,7 @@ func (win *winCDFStreams) draw(regs cdf.Registers, static mapper.CartStatic) {
 					imgui.Spacing()
 					imgui.Separator()
 					imgui.Spacing()
-					imgui.Text(fmt.Sprintf("%c from datastream %d", fonts.PaintBrush, win.colourSource[i]))
+					imgui.Text(iconText(litf("from datastream %d", win.colourSource[i]), fonts.PaintBrush))
 				}
 
 			}, true)
@@ -394,7 +394,7 @@ func (win *winCDFStreams) draw(regs cdf.Registers, static mapper.CartStatic) {
 		imgui.Spacing()
 		imgui.Spacing()
 
-		imguiLabel("Stream length")
+		imguiLabel(lit("Stream length"))
 		drawDisabled(win.trackScreen, func() {
 			imgui.PushItemWidth(200)
 			imgui.SliderInt("##streamlength", &win.scanlines, 100, specification.AbsoluteMaxScanlines)
@@ -402,7 +402,7 @@ func (win *winCDFStreams) draw(regs cdf.Registers, static mapper.CartStatic) {
 		})
 
 		imgui.SameLineV(0, 20)
-		imgui.Checkbox("Track Screen Size", &win.trackScreen)
+		imgui.Checkbox(lit("Track Screen Size"), &win.trackScreen)
 
 		// clear colours button is sometimes disabled
 		imgui.SameLineV(0, 20)
@@ -414,7 +414,7 @@ func (win *winCDFStreams) draw(regs cdf.Registers, static mapper.CartStatic) {
 			}
 		}
 		drawDisabled(!enableClearColours, func() {
-			if imgui.Button("Clear Colours") {
+			if imgui.Button(lit("Clear Colours")) {
 				win.clearColours()
 			}
 		})

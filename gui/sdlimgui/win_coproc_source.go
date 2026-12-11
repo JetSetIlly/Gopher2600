@@ -106,7 +106,7 @@ func (win *winCoProcSource) id() string {
 	return winCoProcSourceID
 }
 
-const sourcePopupID = "sourcePopupID"
+const sourcePopupID = "##sourcePopupID"
 
 func (win *winCoProcSource) debuggerDraw() bool {
 	if !win.debuggerOpen {
@@ -147,8 +147,7 @@ func (win *winCoProcSource) debuggerDraw() bool {
 	flgs |= imgui.WindowFlagsNoScrollWithMouse
 	win.uncollapseNext = false
 
-	title := fmt.Sprintf("%s %s", coproc.ProcessorID(), winCoProcSourceID)
-	if imgui.BeginV(win.debuggerID(title), &win.debuggerOpen, flgs) {
+	if imgui.BeginV(win.debuggerID(winCoProcSourceID), &win.debuggerOpen, flgs) {
 		win.isCollapsed = false
 		win.draw()
 	} else {
@@ -165,12 +164,12 @@ func (win *winCoProcSource) draw() {
 	// safely iterate over source code
 	win.img.dbg.CoProcDev.BorrowSource(func(src *dwarf.Source) {
 		if src == nil {
-			imgui.Text("No source files available")
+			imgui.Text(lit("No source files available"))
 			return
 		}
 
 		if len(src.Filenames) == 0 {
-			imgui.Text("No source files available")
+			imgui.Text(lit("No source files available"))
 			return
 		}
 
@@ -225,19 +224,19 @@ func (win *winCoProcSource) draw() {
 			win.drawLineSearch(src)
 			imgui.SameLineV(0, 10)
 
-			if imgui.Button(fmt.Sprintf("%c Focus Yield Line", fonts.DisasmFocusCurrent)) {
+			if imgui.Button(iconText(lit("Focus Yield Line"), fonts.DisasmFocusCurrent)) {
 				win.focusYieldLine = true
 				win.focusYieldLineManual = true
 			}
 			imgui.SameLineV(0, 20)
-			imgui.Checkbox("Highlight Comments & String Literals", &win.syntaxHighlighting)
+			imgui.Checkbox(lit("Highlight Comments & String Literals"), &win.syntaxHighlighting)
 
 			imgui.SameLineV(0, 20)
 			win.img.drawCoprocSourceWarning(src)
 		})
 
 		if imgui.BeginPopup(sourcePopupID) {
-			if imgui.Selectable(fmt.Sprintf("%c Save Source to CSV", fonts.Disk)) {
+			if imgui.Selectable(iconText(lit("Save Source to CSV"), fonts.Disk)) {
 				win.saveToCSV(selectedFile)
 			}
 			imgui.EndPopup()
@@ -257,7 +256,7 @@ func (win *winCoProcSource) drawFileSelection(src *dwarf.Source) {
 	imgui.SameLineV(0, 15)
 	imgui.AlignTextToFramePadding()
 	if win.selectedShortFileName == "" {
-		imgui.Text("No File Selected")
+		imgui.Text(lit("No File Selected"))
 	} else {
 		imgui.Text(win.selectedShortFileName)
 	}
@@ -371,7 +370,7 @@ func (win *winCoProcSource) drawSource(selectedFile *dwarf.SourceFile, yieldLine
 	defer imgui.EndChild()
 
 	if selectedFile == nil {
-		imgui.Text("No source file selected")
+		imgui.Text(lit("No source file selected"))
 		return
 	}
 
@@ -412,7 +411,7 @@ func (win *winCoProcSource) drawSource(selectedFile *dwarf.SourceFile, yieldLine
 		// change size as we scroll
 		var w float32
 		w = imguiTextWidth(selectedFile.Content.MaxLineWidth)
-		imgui.TableSetupColumnV("Content", imgui.TableColumnFlagsNone, w, 4)
+		imgui.TableSetupColumnV("##content", imgui.TableColumnFlagsNone, w, 4)
 
 		// draw execution indicator
 		//
@@ -518,9 +517,9 @@ func (win *winCoProcSource) drawSource(selectedFile *dwarf.SourceFile, yieldLine
 						// there is no need to complicate that function
 						if multiline && !win.selection.isSingle() {
 							s, e := win.selection.limits()
-							win.img.drawFilenameAndLineNumber(ln.File.Filename, s, e)
+							win.img.drawFilenameAndLineNumber(ln.File.ShortFilename, s, e)
 						} else {
-							win.img.drawFilenameAndLineNumber(ln.File.Filename, ln.LineNumber, -1)
+							win.img.drawFilenameAndLineNumber(ln.File.ShortFilename, ln.LineNumber, -1)
 						}
 
 						imgui.Spacing()
@@ -536,9 +535,9 @@ func (win *winCoProcSource) drawSource(selectedFile *dwarf.SourceFile, yieldLine
 						// the nature of the coproc disassembly depends on the yield state
 						if len(ln.Instruction) > 0 {
 							if win.yieldState.Reason.UserInitiated() {
-								win.img.drawDisasmForCoProc("coprocSource", disasm, ln, true, win.yieldState.Address, true)
+								win.img.drawDisasmForCoProc("##coprocSource", disasm, ln, true, win.yieldState.Address, true)
 							} else {
-								win.img.drawDisasmForCoProc("coprocSource", disasm, ln, false, ln.Instruction[0].Addr, true)
+								win.img.drawDisasmForCoProc("##coprocSource", disasm, ln, false, ln.Instruction[0].Addr, true)
 							}
 						}
 
@@ -546,7 +545,7 @@ func (win *winCoProcSource) drawSource(selectedFile *dwarf.SourceFile, yieldLine
 							imgui.Spacing()
 							imgui.Separator()
 							imgui.Spacing()
-							imgui.Text(fmt.Sprintf("%c This function is inlined", fonts.Inlined))
+							imgui.Text(iconText(lit("This function is inlined"), fonts.Inlined))
 						}
 					}, false)
 
@@ -621,7 +620,7 @@ func (win *winCoProcSource) drawSource(selectedFile *dwarf.SourceFile, yieldLine
 				}
 				if len(ln.Instruction) > 0 && yld.AddressInLine(ln) {
 					imgui.PushFont(win.img.fonts.smallerGui)
-					win.img.drawDisasmForCoProc("coprocSource", ln.Instruction, ln, true, win.yieldState.Address, false)
+					win.img.drawDisasmForCoProc("##coprocSource", ln.Instruction, ln, true, win.yieldState.Address, false)
 					imgui.PopFont()
 				}
 			})

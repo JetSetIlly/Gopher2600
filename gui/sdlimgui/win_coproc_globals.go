@@ -66,7 +66,7 @@ func (win *winCoProcGlobals) id() string {
 	return winCoProcGlobalsID
 }
 
-const globalsPopupID = "globalsPopupID"
+const globalsPopupID = "##globalsPopupID"
 
 func (win *winCoProcGlobals) debuggerDraw() bool {
 	if !win.debuggerOpen {
@@ -83,8 +83,7 @@ func (win *winCoProcGlobals) debuggerDraw() bool {
 	imgui.SetNextWindowSizeV(imgui.Vec2{X: 520, Y: 390}, imgui.ConditionFirstUseEver)
 	win.img.setReasonableWindowConstraints()
 
-	title := fmt.Sprintf("%s %s", coproc.ProcessorID(), winCoProcGlobalsID)
-	if imgui.BeginV(win.debuggerID(title), &win.debuggerOpen, imgui.WindowFlagsNone) {
+	if imgui.BeginV(win.debuggerID(winCoProcGlobalsID), &win.debuggerOpen, imgui.WindowFlagsNone) {
 		win.draw()
 	}
 
@@ -98,24 +97,24 @@ func (win *winCoProcGlobals) draw() {
 	win.img.dbg.CoProcDev.BorrowSource(func(src *dwarf.Source) {
 		if src == nil || len(src.Filenames) == 0 {
 			imgui.AlignTextToFramePadding()
-			imgui.Text("No source files available")
+			imgui.Text(lit("No source files available"))
 			return
 		}
 
 		if src.SortedGlobals.Len() == 0 {
 			imgui.AlignTextToFramePadding()
-			imgui.Text("No global variable in the source")
+			imgui.Text(lit("No global variable in the source"))
 			return
 		}
 
 		src.UpdateGlobalVariables(nil)
 
-		imgui.BeginTabBar("##globalvarbtabbar")
-		if imgui.BeginTabItem("Globals") {
+		imgui.BeginTabBar("##globalVarbTabBar")
+		if imgui.BeginTabItem(lab("Globals")) {
 			win.drawList(src, false)
 			imgui.EndTabItem()
 		}
-		if imgui.BeginTabItem("Hotlist") {
+		if imgui.BeginTabItem(lab("Hotlist")) {
 			win.drawList(src, true)
 			imgui.EndTabItem()
 		}
@@ -127,7 +126,7 @@ func (win *winCoProcGlobals) draw() {
 func (win *winCoProcGlobals) drawList(src *dwarf.Source, hotlist bool) {
 	if hotlist && len(src.Hotlist.Sorted.Variables) == 0 {
 		imgui.AlignTextToFramePadding()
-		imgui.Text("No global variables have been added to the hotlist")
+		win.img.imguiLongText("NO_GLOBAL_HOTLIST")
 		return
 	}
 
@@ -146,10 +145,10 @@ func (win *winCoProcGlobals) drawList(src *dwarf.Source, hotlist bool) {
 		// setup columns. the labelling column 2 depends on whether the coprocessor
 		// development instance has source available to it
 		width := imgui.ContentRegionAvail().X
-		imgui.TableSetupColumnV("Name", imgui.TableColumnFlagsPreferSortDescending|imgui.TableColumnFlagsDefaultSort, width*0.40, 0)
-		imgui.TableSetupColumnV("Type", imgui.TableColumnFlagsNoSort, width*0.20, 1)
-		imgui.TableSetupColumnV("Address", imgui.TableColumnFlagsPreferSortDescending, width*0.15, 2)
-		imgui.TableSetupColumnV("Value", imgui.TableColumnFlagsNoSort, width*0.20, 3)
+		imgui.TableSetupColumnV(lit("Name"), imgui.TableColumnFlagsPreferSortDescending|imgui.TableColumnFlagsDefaultSort, width*0.40, 0)
+		imgui.TableSetupColumnV(lit("Type"), imgui.TableColumnFlagsNoSort, width*0.20, 1)
+		imgui.TableSetupColumnV(lit("Address"), imgui.TableColumnFlagsPreferSortDescending, width*0.15, 2)
+		imgui.TableSetupColumnV(lit("Value"), imgui.TableColumnFlagsNoSort, width*0.20, 3)
 
 		imgui.TableSetupScrollFreeze(0, 1)
 		imgui.TableHeadersRow()
@@ -205,8 +204,8 @@ func (win *winCoProcGlobals) drawList(src *dwarf.Source, hotlist bool) {
 			imgui.Separator()
 			imgui.Spacing()
 
-			imgui.Checkbox("Hide unlocatable variables", &win.showLocatableOnly)
-			win.img.imguiTooltipSimple("A unlocatable variable is a variable has been\nremoved by the compiler's optimisation process")
+			imgui.Checkbox(lit("Hide unlocatable variables"), &win.showLocatableOnly)
+			win.img.imguiTooltipSimple(llit("UNLOCATED_VARB"))
 
 			if !hotlist {
 				win.filter.draw("##globalsFilter")
@@ -225,17 +224,17 @@ func (win *winCoProcGlobals) drawList(src *dwarf.Source, hotlist bool) {
 			imgui.Spacing()
 
 			if win.popupMenuVarb != nil {
-				if imgui.Selectable("Goto Definition") {
+				if imgui.Selectable(lit("Goto Definition")) {
 					srcWin := win.img.wm.debuggerWindows[winCoProcSourceID].(*winCoProcSource)
 					srcWin.gotoSourceLine(win.popupMenuVarb.DeclLine)
 				}
 
 				if src.Hotlist.In(win.popupMenuVarb) {
-					if imgui.Selectable("Remove from Hotlist") {
+					if imgui.Selectable(lit("Remove from Hotlist")) {
 						src.Hotlist.Remove(win.popupMenuVarb)
 					}
 				} else {
-					if imgui.Selectable("Add to Hotlist") {
+					if imgui.Selectable(lit("Add to Hotlist")) {
 						src.Hotlist.Add(win.popupMenuVarb)
 					}
 				}
@@ -245,7 +244,7 @@ func (win *winCoProcGlobals) drawList(src *dwarf.Source, hotlist bool) {
 			}
 
 			if hotlist {
-				if imgui.Selectable("Clear Hotlist") {
+				if imgui.Selectable(lit("Clear Hotlist")) {
 					src.Hotlist.Clear()
 				}
 				imgui.Spacing()
@@ -254,11 +253,11 @@ func (win *winCoProcGlobals) drawList(src *dwarf.Source, hotlist bool) {
 			}
 
 			if hotlist {
-				if imgui.Selectable(fmt.Sprintf("%c Save Hotlist to CSV", fonts.Disk)) {
+				if imgui.Selectable(iconText(lit("Save Hotlist to CSV"), fonts.Disk)) {
 					saveVarbsToCSV(src.Hotlist.Sorted, "hotlist", win.img.cache.VCS.Mem.Cart.ShortName)
 				}
 			} else {
-				if imgui.Selectable(fmt.Sprintf("%c Save Globals to CSV", fonts.Disk)) {
+				if imgui.Selectable(iconText(lit("Save Globals to CSV"), fonts.Disk)) {
 					saveVarbsToCSV(src.SortedGlobals, "globals", win.img.cache.VCS.Mem.Cart.ShortName)
 				}
 			}
@@ -270,7 +269,7 @@ func (win *winCoProcGlobals) drawList(src *dwarf.Source, hotlist bool) {
 func drawVariableTooltipShort(varb *dwarf.SourceVariable, cols *imguiColors) {
 	imgui.Text(varb.DeclLine.File.ShortFilename)
 	imgui.PushStyleColor(imgui.StyleColorText, cols.CoProcSourceLineNumber)
-	imgui.Text(fmt.Sprintf("Line: %d", varb.DeclLine.LineNumber))
+	imgui.Text(litf("Line: %d", varb.DeclLine.LineNumber))
 	imgui.PopStyleColor()
 
 	if varb.Error != nil {
@@ -279,7 +278,7 @@ func drawVariableTooltipShort(varb *dwarf.SourceVariable, cols *imguiColors) {
 		imgui.Spacing()
 		imgui.Text(string(fonts.CoProcBug))
 		imgui.SameLine()
-		imgui.Text("Error on Resolve")
+		imgui.Text(lit("Error on Resolve"))
 		for l := range strings.SplitSeq(varb.Error.Error(), ":") {
 			imgui.Text("·")
 			imgui.SameLine()
@@ -291,7 +290,7 @@ func drawVariableTooltipShort(varb *dwarf.SourceVariable, cols *imguiColors) {
 func drawVariableTooltip(varb *dwarf.SourceVariable, value uint32, cols *imguiColors) {
 	if a, ok := varb.Address(); ok {
 		imgui.PushStyleColor(imgui.StyleColorText, cols.CoProcVariablesAddress)
-		imgui.Text(fmt.Sprintf("%08x", a))
+		imgui.Textf("%08x", a)
 		imgui.PopStyleColor()
 	}
 
@@ -302,19 +301,19 @@ func drawVariableTooltip(varb *dwarf.SourceVariable, value uint32, cols *imguiCo
 	imgui.PopStyleColor()
 
 	imgui.PushStyleColor(imgui.StyleColorText, cols.CoProcVariablesTypeSize)
-	imgui.Text(fmt.Sprintf("%d bytes", varb.Type.Size))
+	imgui.Text(litf("%d bytes", varb.Type.Size))
 	imgui.PopStyleColor()
 
 	if varb.Type.IsArray() {
 		imgui.Spacing()
 		imgui.Separator()
 		imgui.Spacing()
-		imgui.Text(fmt.Sprintf("is an array of %d elements", varb.Type.ElementCount))
+		imgui.Text(litf("is an array of %d elements", varb.Type.ElementCount))
 	} else if varb.Type.IsComposite() {
 		imgui.Spacing()
 		imgui.Separator()
 		imgui.Spacing()
-		imgui.Text(fmt.Sprintf("is a struct of %d members", len(varb.Type.Members)))
+		imgui.Text(litf("is a struct of %d members", len(varb.Type.Members)))
 	} else {
 		imgui.Spacing()
 		imgui.Separator()
@@ -326,7 +325,7 @@ func drawVariableTooltip(varb *dwarf.SourceVariable, value uint32, cols *imguiCo
 			imgui.Text("Dec: ")
 			imgui.TableNextColumn()
 			imgui.PushStyleColor(imgui.StyleColorText, cols.CoProcVariablesNotes)
-			imgui.Text(fmt.Sprintf("%d", value))
+			imgui.Textf("%d", value)
 			imgui.PopStyleColor()
 
 			imgui.TableNextRow()
@@ -340,7 +339,7 @@ func drawVariableTooltip(varb *dwarf.SourceVariable, value uint32, cols *imguiCo
 			for i := 1; i < len(hex)/2; i++ {
 				imgui.SameLine()
 				s := i * 2
-				imgui.Text(fmt.Sprintf("%s", hex[s:s+2]))
+				imgui.Textf("%s", hex[s:s+2])
 			}
 
 			imgui.PopStyleColor()
@@ -369,7 +368,7 @@ func drawVariableTooltip(varb *dwarf.SourceVariable, value uint32, cols *imguiCo
 			imgui.Spacing()
 			imgui.Separator()
 			imgui.Spacing()
-			imgui.Text("Converted Value: ")
+			imgui.Text(lit("Converted Value") + ": ")
 			imgui.SameLine()
 			imgui.PushStyleColor(imgui.StyleColorText, cols.CoProcVariablesNotes)
 			c := varb.Type.Conversion(varb.Value())
@@ -385,7 +384,7 @@ func drawVariableTooltip(varb *dwarf.SourceVariable, value uint32, cols *imguiCo
 
 	imgui.Text(varb.DeclLine.File.ShortFilename)
 	imgui.PushStyleColor(imgui.StyleColorText, cols.CoProcSourceLineNumber)
-	imgui.Text(fmt.Sprintf("Line: %d", varb.DeclLine.LineNumber))
+	imgui.Text(litf("Line: %d", varb.DeclLine.LineNumber))
 	imgui.PopStyleColor()
 
 	if varb.Error != nil {
@@ -434,7 +433,7 @@ func (win *winCoProcGlobals) drawVariable(src *dwarf.Source, varb *dwarf.SourceV
 		imgui.TableNextColumn()
 		imgui.Text(varb.Type.Name)
 		imgui.TableNextColumn()
-		imgui.Text("not locatable")
+		imgui.Text(lit("not locatable"))
 		return nil
 	}
 
@@ -467,7 +466,7 @@ func (win *winCoProcGlobals) drawVariable(src *dwarf.Source, varb *dwarf.SourceV
 		imgui.TableNextColumn()
 		imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.CoProcVariablesAddress)
 		if a, ok := varb.Address(); ok {
-			imgui.Text(fmt.Sprintf("%08x", a))
+			imgui.Textf("%08x", a)
 		} else {
 			imgui.Text("-")
 		}
@@ -513,7 +512,7 @@ func (win *winCoProcGlobals) drawVariable(src *dwarf.Source, varb *dwarf.SourceV
 		imgui.TableNextColumn()
 		imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.CoProcVariablesAddress)
 		if a, ok := varb.Address(); ok {
-			imgui.Text(fmt.Sprintf("%08x", a))
+			imgui.Textf("%08x", a)
 		} else {
 			imgui.Text("-")
 		}
@@ -523,7 +522,7 @@ func (win *winCoProcGlobals) drawVariable(src *dwarf.Source, varb *dwarf.SourceV
 		if varb.Error != nil {
 			imgui.Text(string(fonts.CoProcBug))
 		} else {
-			imgui.Text(fmt.Sprintf(varb.Type.Hex(), varb.Value()))
+			imgui.Textf(varb.Type.Hex(), varb.Value())
 		}
 
 	}

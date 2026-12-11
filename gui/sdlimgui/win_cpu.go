@@ -30,13 +30,6 @@ type winCPU struct {
 	debuggerWin
 
 	img *SdlImgui
-
-	// width of status register. we use this to set the width of the window.
-	statusWidth float32
-
-	// labels in the status register header are adjusted slightly so that they
-	// are centred in the column
-	statusLabelAdj imgui.Vec2
 }
 
 func newWinCPU(img *SdlImgui) (window, error) {
@@ -50,15 +43,6 @@ func newWinCPU(img *SdlImgui) (window, error) {
 const statusRegisterNumColumns = 7
 
 func (win *winCPU) init() {
-	x := imgui.CalcTextSize("x", false, 0.0).X
-	win.statusLabelAdj = imgui.Vec2{X: x / 2, Y: 0.0}
-
-	// using imguiMeasureWidth() has side effects when used to measure tables.
-	// fortunately, we can manually figure out the width of the status register
-	// table quite easily.
-	sty := imgui.CurrentStyle()
-	win.statusWidth = statusRegisterNumColumns * (x + sty.ItemInnerSpacing().X + sty.ItemSpacing().X)
-	win.statusWidth += ((statusRegisterNumColumns - 2) * sty.ItemSpacing().X)
 }
 
 func (win *winCPU) id() string {
@@ -71,8 +55,7 @@ func (win *winCPU) debuggerDraw() bool {
 	}
 
 	imgui.SetNextWindowPosV(imgui.Vec2{X: 836, Y: 315}, imgui.ConditionFirstUseEver, imgui.Vec2{X: 0, Y: 0})
-	imgui.SetNextWindowSize(imgui.Vec2{X: imguiTextWidth(25), Y: -1})
-	if imgui.BeginV(win.debuggerID(win.id()), &win.debuggerOpen, imgui.WindowFlagsNone) {
+	if imgui.BeginV(win.debuggerID(win.id()), &win.debuggerOpen, imgui.WindowFlagsAlwaysAutoResize) {
 		win.draw()
 	}
 
@@ -83,25 +66,26 @@ func (win *winCPU) debuggerDraw() bool {
 }
 
 func (win *winCPU) draw() {
-	fillWidth := imgui.Vec2{X: -1, Y: imgui.FrameHeight()}
 
-	if imgui.BeginTable("cpuLayout", 2) {
-		imgui.TableSetupColumnV("registers0", imgui.TableColumnFlagsWidthFixed, imguiDivideWinWidth(2), 0)
-		imgui.TableSetupColumnV("registers1", imgui.TableColumnFlagsWidthFixed, imguiDivideWinWidth(2), 1)
+	imgui.PushStyleVarFloat(imgui.StyleVarFrameRounding, readOnlyButtonRounding)
+	if win.img.cache.VCS.CPU.Jammed {
+		lbl := iconText(lit("Jammed"), fonts.CPUJammed)
+		dim := imgui.Vec2{X: imgui.ContentRegionAvail().X, Y: imgui.FrameHeight()}
+		_ = imguiColourButton(win.img.cols.CPUJAM, lbl, dim)
+	} else {
+		dim := imgui.Vec2{X: -1, Y: imgui.FrameHeight()}
+		_ = imguiBooleanButton(win.img.cols.CPURDY, win.img.cols.CPUNotRDY, win.img.cache.VCS.CPU.RdyFlg, "RDY", dim)
+	}
+	imgui.PopStyleVar()
+
+	if imgui.BeginTableV("##cpuLayout", 2, imgui.TableFlagsNone, imgui.Vec2{}, 0.0) {
+		imgui.TableSetupColumnV("##cpu0", imgui.TableColumnFlagsWidthStretch, 0, 0)
+		imgui.TableSetupColumnV("##cpu1", imgui.TableColumnFlagsWidthStretch, 0, 1)
 
 		imgui.TableNextRow()
 		imgui.TableNextColumn()
 		win.drawRegister(win.img.cache.VCS.CPU.PC)
-		imgui.TableNextColumn()
-		imgui.PushStyleVarFloat(imgui.StyleVarFrameRounding, readOnlyButtonRounding)
-		if win.img.cache.VCS.CPU.Jammed {
-			_ = imguiColourButton(win.img.cols.CPUJAM, fmt.Sprintf("%c Jammed", fonts.CPUJammed), fillWidth)
-		} else {
-			_ = imguiBooleanButton(win.img.cols.CPURDY, win.img.cols.CPUNotRDY, win.img.cache.VCS.CPU.RdyFlg, "RDY", fillWidth)
-		}
-		imgui.PopStyleVar()
 
-		imgui.TableNextRow()
 		imgui.TableNextRow()
 		imgui.TableNextColumn()
 
@@ -120,62 +104,50 @@ func (win *winCPU) draw() {
 	}
 
 	imgui.Spacing()
-	if imgui.CollapsingHeaderV("Status Register", imgui.TreeNodeFlagsDefaultOpen) {
+	if imgui.CollapsingHeaderV(lab("Status Register"), imgui.TreeNodeFlagsDefaultOpen) {
 		if imgui.BeginTable("statusRegister", statusRegisterNumColumns) {
 			imgui.TableNextRow()
-			imgui.TableNextColumn()
-			imgui.SetCursorScreenPos(imgui.CursorScreenPos().Plus(win.statusLabelAdj))
-			imgui.Text("S")
-			imgui.TableNextColumn()
-			imgui.SetCursorScreenPos(imgui.CursorScreenPos().Plus(win.statusLabelAdj))
-			imgui.Text("O")
-			imgui.TableNextColumn()
-			imgui.SetCursorScreenPos(imgui.CursorScreenPos().Plus(win.statusLabelAdj))
-			imgui.Text("B")
-			imgui.TableNextColumn()
-			imgui.SetCursorScreenPos(imgui.CursorScreenPos().Plus(win.statusLabelAdj))
-			imgui.Text("D")
-			imgui.TableNextColumn()
-			imgui.SetCursorScreenPos(imgui.CursorScreenPos().Plus(win.statusLabelAdj))
-			imgui.Text("I")
-			imgui.TableNextColumn()
-			imgui.SetCursorScreenPos(imgui.CursorScreenPos().Plus(win.statusLabelAdj))
-			imgui.Text("Z")
-			imgui.TableNextColumn()
-			imgui.SetCursorScreenPos(imgui.CursorScreenPos().Plus(win.statusLabelAdj))
-			imgui.Text("C")
+			imguiCenteredColumn("S")
+			imguiCenteredColumn("O")
+			imguiCenteredColumn("B")
+			imguiCenteredColumn("D")
+			imguiCenteredColumn("I")
+			imguiCenteredColumn("Z")
+			imguiCenteredColumn("C")
 
 			sr := win.img.cache.VCS.CPU.Status
 			fg := win.img.cols.Text
 			bg := win.img.cols.TitleBgActive
 
+			const toggleButtonScaling = 0.85
+
 			imgui.TableNextRow()
 			imgui.TableNextColumn()
-			if imguiToggleButton("s", &sr.Sign, fg, bg, true, 0.75) {
+			if imguiToggleButton("s", &sr.Sign, fg, bg, true, toggleButtonScaling) {
 				win.img.term.pushCommand("CPU STATUS TOGGLE S")
 			}
 			imgui.TableNextColumn()
-			if imguiToggleButton("o", &sr.Overflow, fg, bg, true, 0.75) {
+			if imguiToggleButton("o", &sr.Overflow, fg, bg, true, toggleButtonScaling) {
 				win.img.term.pushCommand("CPU STATUS TOGGLE O")
 			}
 			imgui.TableNextColumn()
-			if imguiToggleButton("b", &sr.Break, fg, bg, true, 0.75) {
+			if imguiToggleButton("b", &sr.Break, fg, bg, true, toggleButtonScaling) {
 				win.img.term.pushCommand("CPU STATUS TOGGLE B")
 			}
 			imgui.TableNextColumn()
-			if imguiToggleButton("d", &sr.DecimalMode, fg, bg, true, 0.75) {
+			if imguiToggleButton("d", &sr.DecimalMode, fg, bg, true, toggleButtonScaling) {
 				win.img.term.pushCommand("CPU STATUS TOGGLE D")
 			}
 			imgui.TableNextColumn()
-			if imguiToggleButton("i", &sr.InterruptDisable, fg, bg, true, 0.75) {
+			if imguiToggleButton("i", &sr.InterruptDisable, fg, bg, true, toggleButtonScaling) {
 				win.img.term.pushCommand("CPU STATUS TOGGLE I")
 			}
 			imgui.TableNextColumn()
-			if imguiToggleButton("z", &sr.Zero, fg, bg, true, 0.75) {
+			if imguiToggleButton("z", &sr.Zero, fg, bg, true, toggleButtonScaling) {
 				win.img.term.pushCommand("CPU STATUS TOGGLE Z")
 			}
 			imgui.TableNextColumn()
-			if imguiToggleButton("c", &sr.Carry, fg, bg, true, 0.75) {
+			if imguiToggleButton("c", &sr.Carry, fg, bg, true, toggleButtonScaling) {
 				win.img.term.pushCommand("CPU STATUS TOGGLE C")
 			}
 
@@ -185,7 +157,8 @@ func (win *winCPU) draw() {
 
 	imgui.Spacing()
 
-	if imgui.CollapsingHeaderV("Last Cycle", imgui.TreeNodeFlagsDefaultOpen) {
+	if imgui.CollapsingHeaderV(lab("Last Cycle"), imgui.TreeNodeFlagsDefaultOpen) {
+		imgui.Spacing()
 		res := win.img.cache.Dbg.LiveDisasmEntry
 		if res.Address != "" {
 			imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.DisasmAddress)
@@ -193,7 +166,7 @@ func (win *winCPU) draw() {
 
 			imgui.SameLine()
 			imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.DisasmBank)
-			imgui.Text(fmt.Sprintf("[bank %d]", res.Bank))
+			imgui.Text(litf("[bank %d]", res.Bank))
 
 			imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.DisasmOperator)
 			imgui.Text(res.Operator)
@@ -203,7 +176,7 @@ func (win *winCPU) draw() {
 			imgui.Text(res.Operand.Resolve())
 
 			imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.DisasmCycles)
-			imgui.Text(fmt.Sprintf("%s cycles", res.Cycles()))
+			imgui.Text(litf("%s cycles", res.Cycles()))
 
 			if !win.img.cache.Dbg.LiveDisasmEntry.Result.Final {
 				imgui.SameLine()
@@ -232,7 +205,7 @@ func (win *winCPU) draw() {
 			imgui.PopStyleColorV(5)
 		} else {
 			imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.DisasmNotes)
-			imgui.Text("no execution yet")
+			imgui.Text(lit("no execution yet"))
 			imgui.Text("")
 			imgui.Text("")
 			imgui.PopStyleColor()

@@ -177,12 +177,12 @@ func (o *playscrOverlay) draw(posMin imgui.Vec2, posMax imgui.Vec2) {
 func (o *playscrOverlay) updateRefreshRate() {
 	fps, refreshRate := o.img.dbg.VCS().TV.GetActualFPS()
 	if fps == 0 {
-		o.fps = "waiting"
+		o.fps = lit("waiting")
 	} else {
 		o.fps = fmt.Sprintf("%03.2f fps", fps)
 	}
 	if refreshRate == 0 {
-		o.refreshRate = "waiting"
+		o.refreshRate = lit("waiting")
 	} else {
 		o.refreshRate = fmt.Sprintf("%03.2fhz", refreshRate)
 	}
@@ -228,28 +228,28 @@ func (o *playscrOverlay) drawTopLeft(posMin imgui.Vec2, _ imgui.Vec2) {
 
 		o.updateRefreshRate()
 
-		imgui.Textf("Emulation: %s", o.fps)
+		imgui.Text(litf("Emulation: %s", o.fps))
 		if o.img.screen.monitorSync.Load() {
 			imgui.SameLine()
 			imgui.Text(string(fonts.MonitorSync))
 		}
 		r := imgui.CurrentIO().Framerate()
 		if r == 0.0 {
-			imgui.Text("Rendering: waiting")
+			imgui.Text(lit("Rendering: waiting"))
 		} else {
-			imgui.Textf("Rendering: %03.2f fps", r)
+			imgui.Text(litf("Rendering: %03.2f fps", r))
 		}
 
 		imguiSeparator()
 
 		if coproc := o.img.cache.VCS.Mem.Cart.GetCoProc(); coproc != nil {
 			clk := float32(o.img.dbg.VCS().Env.Prefs.Cartridge.ARM.Clock.Get().(float64))
-			imgui.Text(fmt.Sprintf("%s Clock: %.0f Mhz", coproc.ProcessorID(), clk))
+			imgui.Text(litf("%s Clock: %.0f Mhz", coproc.ProcessorID(), clk))
 			imguiSeparator()
 		}
 
-		imgui.Text(fmt.Sprintf("%.1fx scaling", o.playscr.scaling))
-		imgui.Text(fmt.Sprintf("%d total scanlines", o.playscr.scr.crit.frameInfo.TotalScanlines))
+		imgui.Text(litf("%.1fx scaling", o.playscr.scaling))
+		imgui.Text(litf("%d total scanlines", o.playscr.scr.crit.frameInfo.TotalScanlines))
 
 		imguiSeparator()
 
@@ -277,18 +277,18 @@ func (o *playscrOverlay) drawTopLeft(posMin imgui.Vec2, _ imgui.Vec2) {
 
 		imgui.Spacing()
 		if o.playscr.scr.crit.frameInfo.FromVSYNC {
-			imgui.Text(fmt.Sprintf("VSYNC %d+%d", o.playscr.scr.crit.frameInfo.VSYNCscanline,
+			imgui.Text("VSYNC " + fmt.Sprintf("%d+%d", o.playscr.scr.crit.frameInfo.VSYNCscanline,
 				o.playscr.scr.crit.frameInfo.VSYNCcount))
 			if o.playscr.scr.crit.frameInfo.VSYNCunstable {
 				imgui.SameLineV(0, 5)
 				imgui.Text(string(fonts.Bug))
 			}
 		} else {
-			imgui.Text(fmt.Sprintf("VSYNC %c", fonts.Bug))
+			imgui.Text("VSYNC " + string(fonts.Bug))
 		}
 
 		imguiSeparator()
-		imgui.Text(o.img.screen.crit.frameInfo.Spec.ID)
+		imgui.Text(lit(o.img.screen.crit.frameInfo.Spec.ID))
 
 		imgui.SameLine()
 		imgui.Text(o.refreshRate)
@@ -312,7 +312,7 @@ func (o *playscrOverlay) drawTopLeft(posMin imgui.Vec2, _ imgui.Vec2) {
 			imgui.PopStyleColorV(2)
 
 			imgui.Spacing()
-			imgui.Textf("%2.2fms/frame", float32(o.img.plt.renderAvgTime.Nanoseconds())/1000000)
+			imgui.Text(litf("%2.2fms/frame", float32(o.img.plt.renderAvgTime.Nanoseconds())/1000000))
 			if o.img.plt.renderAlert {
 				o.renderAlert = 60
 			} else if o.renderAlert > 0 {
@@ -373,7 +373,7 @@ func (o *playscrOverlay) drawTopLeft(posMin imgui.Vec2, _ imgui.Vec2) {
 
 				imgui.Spacing()
 				queuedTime := o.img.audio.QueuedTime.Load()
-				imgui.Textf("%dms audio queue", queuedTime)
+				imgui.Text(litf("%dms audio queue", queuedTime))
 			}
 		}
 
@@ -578,8 +578,6 @@ func (o *playscrOverlay) drawTopRight(posMin imgui.Vec2, posMax imgui.Vec2) {
 		imgui.Text(secondaryIcon)
 	}
 }
-
-const shimVisibilityIncrease = 1.1
 
 func (o *playscrOverlay) drawBottomLeft(posMin imgui.Vec2, posMax imgui.Vec2) {
 	if !o.leftPortLatch.tick() {

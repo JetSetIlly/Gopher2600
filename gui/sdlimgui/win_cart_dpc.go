@@ -74,7 +74,7 @@ func (win *winDPCregisters) debuggerDraw() bool {
 func (win *winDPCregisters) draw(regs cartridge.DPCregisters) {
 	// random number generator value
 	rng := fmt.Sprintf("%02x", regs.RNG)
-	imguiLabel("Random Number Generator")
+	imguiLabel(lit("Random Number Generator"))
 	if imguiHexInput("##rng", 2, &rng) {
 		win.img.dbg.PushFunction(func() {
 			b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
@@ -85,7 +85,7 @@ func (win *winDPCregisters) draw(regs cartridge.DPCregisters) {
 	imguiSeparator()
 
 	// loop over data fetchers
-	imgui.Text("Data Fetchers")
+	imgui.Text(lit("Data Fetchers"))
 	imgui.Spacing()
 	for i := range len(regs.Fetcher) {
 		f := i
@@ -94,7 +94,7 @@ func (win *winDPCregisters) draw(regs cartridge.DPCregisters) {
 
 		label := fmt.Sprintf("##%dlow", i)
 		low := fmt.Sprintf("%02x", regs.Fetcher[i].Low)
-		imguiLabel("Low")
+		imguiLabel(lit("Low"))
 		if imguiHexInput(label, 2, &low) {
 			win.img.dbg.PushFunction(func() {
 				b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
@@ -103,9 +103,9 @@ func (win *winDPCregisters) draw(regs cartridge.DPCregisters) {
 		}
 
 		imgui.SameLine()
-		label = fmt.Sprintf("##%dhi", i)
+		label = fmt.Sprintf("##%dhigh", i)
 		hi := fmt.Sprintf("%02x", regs.Fetcher[i].Hi)
-		imguiLabel("Hi")
+		imguiLabel(lit("High"))
 		if imguiHexInput(label, 2, &hi) {
 			win.img.dbg.PushFunction(func() {
 				b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
@@ -116,7 +116,7 @@ func (win *winDPCregisters) draw(regs cartridge.DPCregisters) {
 		imgui.SameLine()
 		label = fmt.Sprintf("##%dtop", i)
 		top := fmt.Sprintf("%02x", regs.Fetcher[i].Top)
-		imguiLabel("Top")
+		imguiLabel(lit("Top"))
 		if imguiHexInput(label, 2, &top) {
 			win.img.dbg.PushFunction(func() {
 				b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()
@@ -127,7 +127,7 @@ func (win *winDPCregisters) draw(regs cartridge.DPCregisters) {
 		imgui.SameLine()
 		label = fmt.Sprintf("##%dbottom", i)
 		bottom := fmt.Sprintf("%02x", regs.Fetcher[i].Bottom)
-		imguiLabel("Bottom")
+		imguiLabel(lit("Bottom"))
 		if imguiHexInput(label, 2, &bottom) {
 			win.img.dbg.PushFunction(func() {
 				b := win.img.dbg.VCS().Mem.Cart.GetRegistersBus()

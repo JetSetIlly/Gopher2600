@@ -22,19 +22,19 @@ import (
 
 func (win *winPrefs) drawCartridge() {
 	imgui.Spacing()
-	if imgui.CollapsingHeader("ARM") {
+	if imgui.CollapsingHeader(lab("ARM")) {
 		win.drawARMTab()
 	}
 	imgui.Spacing()
-	if imgui.CollapsingHeader("PlusROM") {
+	if imgui.CollapsingHeader(lab("PlusROM")) {
 		win.drawPlusROMTab()
 	}
 	imgui.Spacing()
-	if imgui.CollapsingHeader("SARA") {
+	if imgui.CollapsingHeader(lab("SARA")) {
 		if !win.img.cache.VCS.Mem.Cart.HasSuperchip() {
 			imgui.Spacing()
-			imgui.Text("Current ROM does not have a SARA chip")
-			imguiSeparator()
+			win.img.imguiLongText(lit("Current ROM does not have a SARA chip"))
+			imgui.Spacing()
 		}
 		imgui.Spacing()
 		win.drawSARA()
@@ -43,7 +43,7 @@ func (win *winPrefs) drawCartridge() {
 
 func (win *winPrefs) drawSARA() bool {
 	emulateSARA := win.img.dbg.VCS().Env.Prefs.Cartridge.EmulateSARA.Get().(bool)
-	if imgui.Checkbox("Emulate Cycle Limitations", &emulateSARA) {
+	if imgui.Checkbox(lit("Emulate Cycle Limitations"), &emulateSARA) {
 		win.img.dbg.VCS().Env.Prefs.Cartridge.EmulateSARA.Set(emulateSARA)
 	}
 	return emulateSARA
@@ -53,12 +53,12 @@ func (win *winPrefs) drawARMTab() {
 	imgui.Spacing()
 
 	if win.img.cache.VCS.Mem.Cart.GetCoProcBus() == nil {
-		imgui.Text("Current ROM does not have an ARM coprocessor")
-		imguiSeparator()
+		win.img.imguiLongText(lit("Current ROM does not have an ARM coprocessor"))
+		imgui.Spacing()
 	}
 
 	immediate := win.img.dbg.VCS().Env.Prefs.Cartridge.ARM.Immediate.Get().(bool)
-	if imgui.Checkbox("Immediate ARM Execution", &immediate) {
+	if imgui.Checkbox(lit("Immediate ARM Execution"), &immediate) {
 		win.img.dbg.VCS().Env.Prefs.Cartridge.ARM.Immediate.Set(immediate)
 	}
 	win.img.imguiTooltipSimple("ARM program consumes no 6507 time")
@@ -78,21 +78,20 @@ func (win *winPrefs) drawARMTab() {
 			mamState = "Full"
 		}
 		imgui.PushItemWidth(imguiGetFrameDim("Disabled").X + imgui.FrameHeight())
-		if imgui.BeginComboV("Default MAM State##mam", mamState, imgui.ComboFlagsNone) {
-			if imgui.Selectable("Driver") {
+		imguiComboBox("Default MAM State", lit(mamState), func() {
+			if imgui.Selectable(lit("Driver")) {
 				win.img.dbg.VCS().Env.Prefs.Cartridge.ARM.MAM.Set(-1)
 			}
-			if imgui.Selectable("Disabled") {
+			if imgui.Selectable(lit("Disabled")) {
 				win.img.dbg.VCS().Env.Prefs.Cartridge.ARM.MAM.Set(0)
 			}
-			if imgui.Selectable("Partial") {
+			if imgui.Selectable(lit("Partial")) {
 				win.img.dbg.VCS().Env.Prefs.Cartridge.ARM.MAM.Set(1)
 			}
-			if imgui.Selectable("Full") {
+			if imgui.Selectable(lit("Full")) {
 				win.img.dbg.VCS().Env.Prefs.Cartridge.ARM.MAM.Set(2)
 			}
-			imgui.EndCombo()
-		}
+		})
 		imgui.PopItemWidth()
 		win.img.imguiTooltipSimple(`The MAM state at the start of the Thumb program.
 
@@ -109,14 +108,14 @@ The MAM should almost never be disabled completely.`)
 		imgui.Spacing()
 
 		clk := float32(win.img.dbg.VCS().Env.Prefs.Cartridge.ARM.Clock.Get().(float64))
-		if imgui.SliderFloatV("Clock Speed", &clk, 1, 300, "%.0f Mhz", imgui.SliderFlagsNone) {
+		if imgui.SliderFloatV(lit("Clock Speed"), &clk, 1, 300, "%.0f Mhz", imgui.SliderFlagsNone) {
 			win.img.dbg.VCS().Env.Prefs.Cartridge.ARM.Clock.Set(float64(clk))
 		}
 
 		imgui.Spacing()
 
 		reg := float32(win.img.dbg.VCS().Env.Prefs.Cartridge.ARM.CycleRegulator.Get().(float64))
-		if imgui.SliderFloatV("Cycle Regulator", &reg, 0.5, 2.0, "%.02f", imgui.SliderFlagsNone) {
+		if imgui.SliderFloatV(lit("Cycle Regulator"), &reg, 0.5, 2.0, "%.02f", imgui.SliderFlagsNone) {
 			win.img.dbg.VCS().Env.Prefs.Cartridge.ARM.CycleRegulator.Set(float64(reg))
 		}
 		win.img.imguiTooltipSimple(`The cycle regulator is a way of adjusting the amount of
@@ -128,27 +127,27 @@ time each instruction in the ARM program takes`)
 	imgui.Spacing()
 
 	abortOnMemoryFault := win.img.dbg.VCS().Env.Prefs.Cartridge.ARM.AbortOnMemoryFault.Get().(bool)
-	if imgui.Checkbox("Abort on Memory Fault", &abortOnMemoryFault) {
+	if imgui.Checkbox(lit("Abort on Memory Fault"), &abortOnMemoryFault) {
 		win.img.dbg.VCS().Env.Prefs.Cartridge.ARM.AbortOnMemoryFault.Set(abortOnMemoryFault)
 	}
 	win.img.imguiTooltipSimple(`Any memory fault causes execution to abort to debugger`)
 
 	executableMemoryCheck := win.img.dbg.VCS().Env.Prefs.Cartridge.ARM.ExecutableMemoryCheck.Get().(bool)
-	if imgui.Checkbox("Exectuable Memory Check", &executableMemoryCheck) {
+	if imgui.Checkbox(lit("Executable Memory Check"), &executableMemoryCheck) {
 		win.img.dbg.VCS().Env.Prefs.Cartridge.ARM.ExecutableMemoryCheck.Set(executableMemoryCheck)
 	}
 	win.img.imguiTooltipSimple(`Check that program instructions are only executed from memory marked as
 'executable'. A failed check always causes the program to abort.`)
 
 	undefinedSymbolWarning := win.img.dbg.VCS().Env.Prefs.Cartridge.ARM.UndefinedSymbolWarning.Get().(bool)
-	if imgui.Checkbox("Undefined Symbols Warning", &undefinedSymbolWarning) {
+	if imgui.Checkbox(lit("Undefined Symbols Warning"), &undefinedSymbolWarning) {
 		win.img.dbg.VCS().Env.Prefs.Cartridge.ARM.UndefinedSymbolWarning.Set(undefinedSymbolWarning)
 	}
 	win.img.imguiTooltipSimple(`It is possible to compile an ELF binary with undefined symbols.
 This option causes a warning to appear when such a binary is loaded`)
 
 	imgui.Spacing()
-	if win.setDefaultButton("Set ARM Defaults") {
+	if win.setDefaultButton(lit("Set ARM Defaults")) {
 		win.img.dbg.PushFunction(win.img.dbg.VCS().Env.Prefs.Cartridge.ARM.SetDefaults)
 	}
 }
@@ -157,8 +156,8 @@ func (win *winPrefs) drawPlusROMTab() {
 	imgui.Spacing()
 
 	if _, ok := win.img.cache.VCS.Mem.Cart.GetContainer().(*plusrom.PlusROM); !ok {
-		imgui.Text("Current ROM is not a PlusROM")
-		imguiSeparator()
+		win.img.imguiLongText(lit("Current ROM is not a PlusROM"))
+		imgui.Spacing()
 	}
 
 	drawPlusROMNick(win.img)

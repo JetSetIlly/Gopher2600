@@ -39,8 +39,7 @@ type winCoProcProfiling struct {
 	img *SdlImgui
 
 	// which category of execution to focus on
-	focus         profiling.Focus
-	focusComboDim imgui.Vec2
+	focus profiling.Focus
 
 	// local preference values. read from preferences every frame. the values are controlled by
 	// checkboxes but are referenced in other parts of the profiling window
@@ -115,7 +114,6 @@ func newWinCoProcProfiling(img *SdlImgui) (window, error) {
 }
 
 func (win *winCoProcProfiling) init() {
-	win.focusComboDim = imguiGetFrameDim("", profiling.FocusOptions...)
 }
 
 func (win *winCoProcProfiling) id() string {
@@ -139,8 +137,7 @@ func (win *winCoProcProfiling) debuggerDraw() bool {
 	imgui.SetNextWindowSizeV(imgui.Vec2{X: 641, Y: 517}, imgui.ConditionFirstUseEver)
 	win.img.setReasonableWindowConstraints()
 
-	title := fmt.Sprintf("%s %s", coproc.ProcessorID(), winCoProcProfilingID)
-	if imgui.BeginV(win.debuggerID(title), &win.debuggerOpen, imgui.WindowFlagsNone) {
+	if imgui.BeginV(win.debuggerID(winCoProcProfilingID), &win.debuggerOpen, imgui.WindowFlagsNone) {
 		win.draw(coproc)
 	}
 
@@ -159,12 +156,12 @@ func (win *winCoProcProfiling) draw(coproc coprocessor.CartCoProc) {
 	// safely iterate over top execution information
 	win.img.dbg.CoProcDev.BorrowSource(func(src *dwarf.Source) {
 		if src == nil {
-			imgui.Text("No source files available")
+			imgui.Text(lit("No source files available"))
 			return
 		}
 
 		if len(src.Filenames) == 0 {
-			imgui.Text("No source files available")
+			imgui.Text(lit("No source files available"))
 			return
 		}
 
@@ -178,9 +175,9 @@ func (win *winCoProcProfiling) draw(coproc coprocessor.CartCoProc) {
 		}
 
 		imgui.BeginChildV("##coprocProfilingMain", imgui.Vec2{X: 0, Y: imguiRemainingWinHeight() - win.optionsHeight}, false, 0)
-		imgui.BeginTabBarV("##coprocProfilingFunctions", imgui.TabBarFlagsAutoSelectNewTabs)
+		imgui.BeginTabBarV("##coprocProfilingTabBar", imgui.TabBarFlagsAutoSelectNewTabs)
 
-		functionTab := "Functions"
+		functionTab := lab("Functions")
 		if imgui.BeginTabItemV(functionTab, nil, imgui.TabItemFlagsNone) {
 			if win.tabSelected != functionTab {
 				win.tabSelected = functionTab
@@ -193,7 +190,7 @@ func (win *winCoProcProfiling) draw(coproc coprocessor.CartCoProc) {
 				imgui.OpenPopup(profilingContextMenu)
 			}
 			if imgui.BeginPopup(profilingContextMenu) {
-				if imgui.Selectable("Export Max Function Cycles to JSON") {
+				if imgui.Selectable(lit("Export Max Function Cycles to JSON")) {
 					err := src.SaveFunctionCyclesAsJSON()
 					if err != nil {
 						logger.Log(logger.Allow, "%s", err.Error())
@@ -205,7 +202,7 @@ func (win *winCoProcProfiling) draw(coproc coprocessor.CartCoProc) {
 			imgui.EndTabItem()
 		}
 
-		sourceLineTab := "Source Lines"
+		sourceLineTab := lab("Source Lines")
 		if imgui.BeginTabItemV(sourceLineTab, nil, imgui.TabItemFlagsNone) {
 			if win.tabSelected != sourceLineTab {
 				win.tabSelected = sourceLineTab
@@ -247,33 +244,31 @@ func (win *winCoProcProfiling) draw(coproc coprocessor.CartCoProc) {
 			imgui.Separator()
 			imgui.Spacing()
 
-			imguiLabel("Focus")
-			imgui.PushItemWidth(win.focusComboDim.X + imgui.FrameHeight())
-			if imgui.BeginCombo("##focus", win.focus.String()) {
-				if imgui.Selectable(profiling.FocusAll.String()) {
+			imguiLabel(lit("Focus"))
+			imguiComboBox("##focus", lit(win.focus.String()), func() {
+				if imgui.Selectable(lit(profiling.FocusAll.String())) {
 					win.focus = profiling.FocusAll
 					win.windowSortSpecDirty = true
 				}
-				if imgui.Selectable(profiling.FocusVBLANK.String()) {
+				if imgui.Selectable(lit(profiling.FocusVBLANK.String())) {
 					win.focus = profiling.FocusVBLANK
 					win.windowSortSpecDirty = true
 				}
-				if imgui.Selectable(profiling.FocusScreen.String()) {
+				if imgui.Selectable(lit(profiling.FocusScreen.String())) {
 					win.focus = profiling.FocusScreen
 					win.windowSortSpecDirty = true
 				}
-				if imgui.Selectable(profiling.FocusOverscan.String()) {
+				if imgui.Selectable(lit(profiling.FocusOverscan.String())) {
 					win.focus = profiling.FocusOverscan
 					win.windowSortSpecDirty = true
 				}
-				imgui.EndCombo()
-			}
+			})
 
 			// reset statistics
 			imgui.SameLineV(0, 15)
 			if win.img.dbg.State() == govern.Paused {
 				if win.tv.schedule.Load().(bool) {
-					if imgui.Button(fmt.Sprintf("%c Reset Now", fonts.Trash)) {
+					if imgui.Button(iconText(lit("Reset Now"), fonts.Trash)) {
 						win.tv.scheduleReset(false)
 						src.ResetProfiling()
 					}
@@ -284,45 +279,45 @@ func (win *winCoProcProfiling) draw(coproc coprocessor.CartCoProc) {
 					imgui.Text(string(fonts.Cancel))
 					imgui.PopStyleColor()
 					imgui.SameLineV(0, 5)
-					imgui.Text("Statistics will be reset for the next TV frame")
+					imgui.Text(lit("Statistics will be reset for the next TV frame"))
 					imgui.EndGroup()
 					if imgui.IsItemClicked() {
 						win.tv.scheduleReset(false)
 					}
 				} else {
-					if imgui.Button(fmt.Sprintf("%c Reset Statistics", fonts.Trash)) {
+					if imgui.Button(iconText(lit("Reset Statistics"), fonts.Trash)) {
 						win.tv.scheduleReset(true)
 					}
 				}
 			} else {
-				if imgui.Button(fmt.Sprintf("%c Reset Statistics", fonts.Trash)) {
+				if imgui.Button(iconText(lit("Reset Statistics"), fonts.Trash)) {
 					win.tv.scheduleReset(true)
 				}
 			}
 
 			imgui.Spacing()
 
-			if imgui.Checkbox("Hide Unexecuted Items", &win.hideUnexecuted) {
+			if imgui.Checkbox(lit("Hide Unexecuted Items"), &win.hideUnexecuted) {
 				win.img.prefs.armProfilerHideUnexecuted.Set(win.hideUnexecuted)
 			}
 
 			if win.tabSelected == functionTab {
 				imgui.SameLineV(0, 15)
-				if imgui.Checkbox("Percentile Figures", &win.percentileFigures) {
+				if imgui.Checkbox(lit("Percentile Figures"), &win.percentileFigures) {
 					win.img.prefs.armProfilerPercentile.Set(win.percentileFigures)
 					win.windowSortSpecDirty = true
 				}
 
 				drawDisabled(win.cyclesPerCall, func() {
 					imgui.SameLineV(0, 15)
-					if imgui.Checkbox("Cumulative Figures", &win.cumulative) {
+					if imgui.Checkbox(lit("Cumulative Figures"), &win.cumulative) {
 						win.img.prefs.armProfilerCumulative.Set(win.cumulative)
 						win.windowSortSpecDirty = true
 					}
 				})
 
 				imgui.SameLineV(0, 15)
-				if imgui.Checkbox("Cycles/Call", &win.cyclesPerCall) {
+				if imgui.Checkbox(lit("Cycles/Call"), &win.cyclesPerCall) {
 					win.img.prefs.armProfilerCyclesPerCall.Set(win.cyclesPerCall)
 					win.windowSortSpecDirty = true
 				}
@@ -362,16 +357,16 @@ func (win *winCoProcProfiling) drawFrameStats(coproc coprocessor.CartCoProc) {
 	switch win.focus {
 	case profiling.FocusAll:
 		focusClocks = float32(win.img.screen.crit.frameInfo.TotalClocks())
-		focus = "TV Frame"
+		focus = lit("frame")
 	case profiling.FocusScreen:
 		focusClocks = float32(win.img.screen.crit.frameInfo.ScreenClocks())
-		focus = "Screen"
+		focus = lit("screen")
 	case profiling.FocusVBLANK:
 		focusClocks = float32(win.img.screen.crit.frameInfo.VBLANKClocks())
-		focus = "VBLANK"
+		focus = lit("VBLANK")
 	case profiling.FocusOverscan:
 		focusClocks = float32(win.img.screen.crit.frameInfo.OverscanClocks())
-		focus = "Overscan"
+		focus = lit("overscan")
 	}
 
 	// frame statistics are taken from reflection information
@@ -399,15 +394,15 @@ func (win *winCoProcProfiling) drawFrameStats(coproc coprocessor.CartCoProc) {
 	}
 
 	if clockCount > 0 {
-		imgui.Text(fmt.Sprintf("%s activity in most recent %s:", coproc.ProcessorID(), focus))
+		imgui.Text(litf("%s activity in most recent %s", coproc.ProcessorID(), focus) + ":")
 		imgui.SameLine()
 		imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.CoProcSourceLoad)
-		imgui.Text(fmt.Sprintf("%.02f%%", clockCount/focusClocks*100))
+		imgui.Textf("%.02f%%", clockCount/focusClocks*100)
 		imgui.PopStyleColor()
 	} else if win.focus == profiling.FocusAll {
-		imgui.Text(fmt.Sprintf("No %s activity in the most recent frame", coproc.ProcessorID()))
+		imgui.Text(litf("No %s activity in the most recent frame", coproc.ProcessorID()))
 	} else {
-		imgui.Text(fmt.Sprintf("No %s activity during %s", coproc.ProcessorID(), focus))
+		imgui.Text(litf("No %s activity during %s", coproc.ProcessorID(), focus))
 	}
 }
 
@@ -415,28 +410,28 @@ func (win *winCoProcProfiling) drawFunctions(src *dwarf.Source) {
 	imgui.Spacing()
 
 	if src == nil || len(src.SortedFunctions.Functions) == 0 {
-		imgui.Text("No performance profile")
+		imgui.Text(lit("No performance profile"))
 		return
 	}
 
 	if win.focus&profiling.FocusVBLANK == profiling.FocusVBLANK {
 		if !src.Cycles.VBLANK.HasExecuted() {
-			imgui.Text("No functions have been executed during VBLANK yet")
+			imgui.Text(lit("No functions have been executed during VBLANK yet"))
 			return
 		}
 	} else if win.focus&profiling.FocusScreen == profiling.FocusScreen {
 		if !src.Cycles.Screen.HasExecuted() {
-			imgui.Text("No functions have been executed during the visible screen yet")
+			imgui.Text(lit("No functions have been executed during the visible screen yet"))
 			return
 		}
 	} else if win.focus&profiling.FocusOverscan == profiling.FocusOverscan {
 		if !src.Cycles.Overscan.HasExecuted() {
-			imgui.Text("No functions have been executed during Overscan yet")
+			imgui.Text(lit("No functions have been executed during Overscan yet"))
 			return
 		}
 	} else {
 		if win.hideUnexecuted && !src.Cycles.Overall.HasExecuted() {
-			imgui.Text("No functions have been executed yet")
+			imgui.Text(lit("No functions have been executed yet"))
 			return
 		}
 	}
@@ -459,12 +454,12 @@ func (win *winCoProcProfiling) drawFunctions(src *dwarf.Source) {
 	if imgui.BeginTableV(title, numColumns, flgs, imgui.Vec2{}, 0.0) {
 		// first column is a dummy column so that Selectable (span all columns) works correctly
 		width := imgui.ContentRegionAvail().X
-		imgui.TableSetupColumnV("File", imgui.TableColumnFlagsPreferSortDescending, width*0.275, 0)
-		imgui.TableSetupColumnV("Line", imgui.TableColumnFlagsNoSort, width*0.05, 1)
-		imgui.TableSetupColumnV("Function", imgui.TableColumnFlagsPreferSortDescending, width*0.320, 2)
-		imgui.TableSetupColumnV("Frame", imgui.TableColumnFlagsNoSortAscending|imgui.TableColumnFlagsDefaultSort, width*0.1, 3)
-		imgui.TableSetupColumnV("Avg", imgui.TableColumnFlagsNoSortAscending, width*0.1, 4)
-		imgui.TableSetupColumnV("Max", imgui.TableColumnFlagsNoSortAscending, width*0.1, 5)
+		imgui.TableSetupColumnV(lit("File"), imgui.TableColumnFlagsPreferSortDescending, width*0.275, 0)
+		imgui.TableSetupColumnV(lit("Line"), imgui.TableColumnFlagsNoSort, width*0.05, 1)
+		imgui.TableSetupColumnV(lit("Function"), imgui.TableColumnFlagsPreferSortDescending, width*0.320, 2)
+		imgui.TableSetupColumnV(lit("Frame"), imgui.TableColumnFlagsNoSortAscending|imgui.TableColumnFlagsDefaultSort, width*0.1, 3)
+		imgui.TableSetupColumnV(lit("Avg"), imgui.TableColumnFlagsNoSortAscending, width*0.1, 4)
+		imgui.TableSetupColumnV(lit("Max"), imgui.TableColumnFlagsNoSortAscending, width*0.1, 5)
 		imgui.TableSetupColumnV(string(fonts.CoProcKernel), imgui.TableColumnFlagsNoSort, width*0.05, 6)
 
 		imgui.TableSetupScrollFreeze(0, 1)
@@ -580,8 +575,7 @@ func (win *winCoProcProfiling) drawFunctions(src *dwarf.Source) {
 					imgui.Text(string(fonts.Warning))
 					imgui.PopStyleColor()
 					imgui.SameLineV(0, 5)
-					imgui.Text("This function has been called as part of a call stack that could")
-					imgui.Text("not be discerned accurately. The figures will be inaccurate.")
+					win.img.imguiLongText("CALLSTACK_INDETERMINATE")
 				}, true)
 			}
 
@@ -597,7 +591,7 @@ func (win *winCoProcProfiling) drawFunctions(src *dwarf.Source) {
 			if isStub {
 				imgui.Text("-")
 			} else {
-				imgui.Text(fmt.Sprintf("%d", fn.DeclLine.LineNumber))
+				imgui.Textf("%d", fn.DeclLine.LineNumber)
 			}
 			imgui.PopStyleColor()
 
@@ -620,9 +614,9 @@ func (win *winCoProcProfiling) drawFunctions(src *dwarf.Source) {
 			if win.cyclesPerCall {
 				if cyclesPerCall.FrameValid {
 					if win.percentileFigures {
-						imgui.Text(fmt.Sprintf("%.02f", cyclesPerCall.FrameLoad))
+						imgui.Textf("%.02f", cyclesPerCall.FrameLoad)
 					} else {
-						imgui.Text(fmt.Sprintf("%.0f", cyclesPerCall.FrameCount))
+						imgui.Textf("%.0f", cyclesPerCall.FrameCount)
 					}
 				} else {
 					imgui.Text("-")
@@ -630,9 +624,9 @@ func (win *winCoProcProfiling) drawFunctions(src *dwarf.Source) {
 			} else {
 				if cycles.CyclesProgram.FrameValid {
 					if win.percentileFigures {
-						imgui.Text(fmt.Sprintf("%.02f", cycles.CyclesProgram.FrameLoad))
+						imgui.Textf("%.02f", cycles.CyclesProgram.FrameLoad)
 					} else {
-						imgui.Text(fmt.Sprintf("%.0f", cycles.CyclesProgram.FrameCount))
+						imgui.Textf("%.0f", cycles.CyclesProgram.FrameCount)
 					}
 				} else {
 					imgui.Text("-")
@@ -645,9 +639,9 @@ func (win *winCoProcProfiling) drawFunctions(src *dwarf.Source) {
 			if win.cyclesPerCall {
 				if cyclesPerCall.AverageValid {
 					if win.percentileFigures {
-						imgui.Text(fmt.Sprintf("%0.02f", cyclesPerCall.AverageLoad))
+						imgui.Textf("%0.02f", cyclesPerCall.AverageLoad)
 					} else {
-						imgui.Text(fmt.Sprintf("%0.0f", cyclesPerCall.AverageCount))
+						imgui.Textf("%0.0f", cyclesPerCall.AverageCount)
 					}
 				} else {
 					imgui.Text("-")
@@ -655,9 +649,9 @@ func (win *winCoProcProfiling) drawFunctions(src *dwarf.Source) {
 			} else {
 				if cycles.CyclesProgram.AverageValid {
 					if win.percentileFigures {
-						imgui.Text(fmt.Sprintf("%.02f", cycles.CyclesProgram.AverageLoad))
+						imgui.Textf("%.02f", cycles.CyclesProgram.AverageLoad)
 					} else {
-						imgui.Text(fmt.Sprintf("%.0f", cycles.CyclesProgram.AverageCount))
+						imgui.Textf("%.0f", cycles.CyclesProgram.AverageCount)
 					}
 				} else {
 					imgui.Text("-")
@@ -670,9 +664,9 @@ func (win *winCoProcProfiling) drawFunctions(src *dwarf.Source) {
 			if win.cyclesPerCall {
 				if cyclesPerCall.MaxValid {
 					if win.percentileFigures {
-						imgui.Text(fmt.Sprintf("%.02f", cyclesPerCall.MaxLoad))
+						imgui.Textf("%.02f", cyclesPerCall.MaxLoad)
 					} else {
-						imgui.Text(fmt.Sprintf("%.0f", cyclesPerCall.MaxCount))
+						imgui.Textf("%.0f", cyclesPerCall.MaxCount)
 					}
 				} else {
 					imgui.Text("-")
@@ -680,9 +674,9 @@ func (win *winCoProcProfiling) drawFunctions(src *dwarf.Source) {
 			} else {
 				if cycles.CyclesProgram.MaxValid {
 					if win.percentileFigures {
-						imgui.Text(fmt.Sprintf("%.02f", cycles.CyclesProgram.MaxLoad))
+						imgui.Textf("%.02f", cycles.CyclesProgram.MaxLoad)
 					} else {
-						imgui.Text(fmt.Sprintf("%.0f", cycles.CyclesProgram.MaxCount))
+						imgui.Textf("%.0f", cycles.CyclesProgram.MaxCount)
 					}
 				} else {
 					imgui.Text("-")
@@ -713,28 +707,28 @@ func (win *winCoProcProfiling) drawSourceLines(src *dwarf.Source) {
 	imgui.Spacing()
 
 	if src == nil || len(src.SortedLines.Lines) == 0 {
-		imgui.Text("No performance profile")
+		imgui.Text(lit("No performance profile"))
 		return
 	}
 
 	if win.focus&profiling.FocusVBLANK == profiling.FocusVBLANK {
 		if !src.Cycles.VBLANK.HasExecuted() {
-			imgui.Text("No lines have been executed during VBLANK yet")
+			imgui.Text(lit("No lines have been executed during VBLANK yet"))
 			return
 		}
 	} else if win.focus&profiling.FocusScreen == profiling.FocusScreen {
 		if !src.Cycles.Screen.HasExecuted() {
-			imgui.Text("No lines have been executed during the visible screen yet")
+			imgui.Text(lit("No lines have been executed during the visible screen yet"))
 			return
 		}
 	} else if win.focus&profiling.FocusOverscan == profiling.FocusOverscan {
 		if !src.Cycles.Overscan.HasExecuted() {
-			imgui.Text("No lines have been executed during Overscan yet")
+			imgui.Text(lit("No lines have been executed during overscan yet"))
 			return
 		}
 	} else {
 		if win.hideUnexecuted && !src.Cycles.Overall.HasExecuted() {
-			imgui.Text("No lines have been executed yet")
+			imgui.Text(lit("No lines have been executed yet"))
 			return
 		}
 	}
@@ -751,12 +745,12 @@ func (win *winCoProcProfiling) drawSourceLines(src *dwarf.Source) {
 
 		// first column is a dummy column so that Selectable (span all columns) works correctly
 		width := imgui.ContentRegionAvail().X
-		imgui.TableSetupColumnV("Function", imgui.TableColumnFlagsPreferSortDescending, width*0.20, 0)
-		imgui.TableSetupColumnV("Line", imgui.TableColumnFlagsNoSort, width*0.05, 1)
-		imgui.TableSetupColumnV("Content", imgui.TableColumnFlagsNoSort, width*0.30, 2)
-		imgui.TableSetupColumnV("Frame", imgui.TableColumnFlagsNoSortAscending|imgui.TableColumnFlagsDefaultSort, width*0.07, 3)
-		imgui.TableSetupColumnV("Avg", imgui.TableColumnFlagsNoSortAscending, width*0.07, 4)
-		imgui.TableSetupColumnV("Max", imgui.TableColumnFlagsNoSortAscending, width*0.07, 5)
+		imgui.TableSetupColumnV(lit("Function"), imgui.TableColumnFlagsPreferSortDescending, width*0.20, 0)
+		imgui.TableSetupColumnV(lit("Line"), imgui.TableColumnFlagsNoSort, width*0.05, 1)
+		imgui.TableSetupColumnV(lit("Content"), imgui.TableColumnFlagsNoSort, width*0.30, 2)
+		imgui.TableSetupColumnV(lit("Frame"), imgui.TableColumnFlagsNoSortAscending|imgui.TableColumnFlagsDefaultSort, width*0.07, 3)
+		imgui.TableSetupColumnV(lit("Avg"), imgui.TableColumnFlagsNoSortAscending, width*0.07, 4)
+		imgui.TableSetupColumnV(lit("Max"), imgui.TableColumnFlagsNoSortAscending, width*0.07, 5)
 		imgui.TableSetupColumnV(string(fonts.CoProcKernel), imgui.TableColumnFlagsNoSort, width*0.05, 6)
 
 		imgui.TableSetupScrollFreeze(0, 1)
@@ -819,7 +813,7 @@ func (win *winCoProcProfiling) drawSourceLines(src *dwarf.Source) {
 
 			// tooltip
 			if isStub {
-				win.img.imguiTooltipSimple(fmt.Sprintf("This entry represent all lines of code in %s", ln.Function.Name))
+				win.img.imguiTooltipSimple(litf("This entry represent all lines of code in %s", ln.Function.Name))
 			} else {
 				win.tooltip(ln.Function, ln, true)
 			}
@@ -835,7 +829,7 @@ func (win *winCoProcProfiling) drawSourceLines(src *dwarf.Source) {
 			if isStub {
 				imgui.Text("-")
 			} else {
-				imgui.Text(fmt.Sprintf("%d", ln.LineNumber))
+				imgui.Textf("%d", ln.LineNumber)
 			}
 			imgui.PopStyleColor()
 
@@ -846,9 +840,9 @@ func (win *winCoProcProfiling) drawSourceLines(src *dwarf.Source) {
 			imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.CoProcSourceLoad)
 			if stats.CyclesProgram.FrameValid {
 				if win.percentileFigures {
-					imgui.Text(fmt.Sprintf("%.02f", stats.CyclesProgram.FrameLoad))
+					imgui.Textf("%.02f", stats.CyclesProgram.FrameLoad)
 				} else {
-					imgui.Text(fmt.Sprintf("%.0f", stats.CyclesProgram.FrameCount))
+					imgui.Textf("%.0f", stats.CyclesProgram.FrameCount)
 				}
 			} else {
 				imgui.Text("-")
@@ -859,9 +853,9 @@ func (win *winCoProcProfiling) drawSourceLines(src *dwarf.Source) {
 			imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.CoProcSourceAvgLoad)
 			if stats.CyclesProgram.AverageValid {
 				if win.percentileFigures {
-					imgui.Text(fmt.Sprintf("%.02f", stats.CyclesProgram.AverageLoad))
+					imgui.Textf("%.02f", stats.CyclesProgram.AverageLoad)
 				} else {
-					imgui.Text(fmt.Sprintf("%.0f", stats.CyclesProgram.AverageCount))
+					imgui.Textf("%.0f", stats.CyclesProgram.AverageCount)
 				}
 			} else {
 				imgui.Text("-")
@@ -872,9 +866,9 @@ func (win *winCoProcProfiling) drawSourceLines(src *dwarf.Source) {
 			imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.CoProcSourceMaxLoad)
 			if stats.CyclesProgram.MaxValid {
 				if win.percentileFigures {
-					imgui.Text(fmt.Sprintf("%.02f", stats.CyclesProgram.MaxLoad))
+					imgui.Textf("%.02f", stats.CyclesProgram.MaxLoad)
 				} else {
-					imgui.Text(fmt.Sprintf("%.0f", stats.CyclesProgram.MaxCount))
+					imgui.Textf("%.0f", stats.CyclesProgram.MaxCount)
 				}
 			} else {
 				imgui.Text("-")
@@ -904,7 +898,7 @@ func (win *winCoProcProfiling) drawFunctionFilter(src *dwarf.Source, functionFil
 	imgui.Spacing()
 
 	if len(functionFilter.Lines.Lines) == 0 {
-		imgui.Text(fmt.Sprintf("%s contains no executable lines", functionFilter.FunctionName))
+		imgui.Text(litf("%s contains no executable lines", functionFilter.FunctionName))
 		return
 	}
 
@@ -913,22 +907,22 @@ func (win *winCoProcProfiling) drawFunctionFilter(src *dwarf.Source, functionFil
 	// on the source level statistics
 	if win.focus&profiling.FocusVBLANK == profiling.FocusVBLANK {
 		if !functionFilter.Function.Cycles.VBLANK.HasExecuted() {
-			imgui.Text("This function has not been executed during VBLANK yet")
+			imgui.Text(lit("This function has not been executed during VBLANK yet"))
 			return
 		}
 	} else if win.focus&profiling.FocusScreen == profiling.FocusScreen {
 		if !functionFilter.Function.Cycles.Screen.HasExecuted() {
-			imgui.Text("This function has not been executed during the visible screen yet")
+			imgui.Text(lit("This function has not been executed during the visible screen yet"))
 			return
 		}
 	} else if win.focus&profiling.FocusOverscan == profiling.FocusOverscan {
 		if !functionFilter.Function.Cycles.Overscan.HasExecuted() {
-			imgui.Text("This function has not been executed during Overscan yet")
+			imgui.Text(lit("This function has not been executed during Overscan yet"))
 			return
 		}
 	} else {
 		if win.hideUnexecuted && !src.Cycles.Overall.HasExecuted() {
-			imgui.Text("Ths function has not been executed yet")
+			imgui.Text(lit("Ths function has not been executed yet"))
 			return
 		}
 	}
@@ -937,22 +931,20 @@ func (win *winCoProcProfiling) drawFunctionFilter(src *dwarf.Source, functionFil
 	imgui.AlignTextToFramePadding()
 	switch win.focus {
 	case profiling.FocusVBLANK:
-		imgui.Text(fmt.Sprintf("Function accounted for %.02f%% of ARM time in the VBLANK last frame", functionFilter.Function.Cycles.VBLANK.CyclesProgram.FrameLoad))
+		imgui.Text(litf("Function accounted for %.02f%% of ARM time in the VBLANK last frame", functionFilter.Function.Cycles.VBLANK.CyclesProgram.FrameLoad))
 	case profiling.FocusScreen:
-		imgui.Text(fmt.Sprintf("Function accounted for %.02f%% of ARM time in the Visible Screen last frame", functionFilter.Function.Cycles.Screen.CyclesProgram.FrameLoad))
+		imgui.Text(litf("Function accounted for %.02f%% of ARM time in the Visible Screen last frame", functionFilter.Function.Cycles.Screen.CyclesProgram.FrameLoad))
 	case profiling.FocusOverscan:
-		imgui.Text(fmt.Sprintf("Function accounted for %.02f%% of ARM time in the Overscan last frame", functionFilter.Function.Cycles.Overscan.CyclesProgram.FrameLoad))
+		imgui.Text(litf("Function accounted for %.02f%% of ARM time in the Overscan last frame", functionFilter.Function.Cycles.Overscan.CyclesProgram.FrameLoad))
 	default:
-		imgui.Text(fmt.Sprintf("Function accounted for %.02f%% of ARM time last frame", functionFilter.Function.Cycles.Overall.CyclesProgram.FrameLoad))
+		imgui.Text(litf("Function accounted for %.02f%% of ARM time last frame", functionFilter.Function.Cycles.Overall.CyclesProgram.FrameLoad))
 	}
 
 	imgui.SameLineV(0, 15)
-	if imgui.Checkbox("Scale Statistics", &win.functionTabScale) {
+	if imgui.Checkbox(lit("Scale Statistics"), &win.functionTabScale) {
 		win.windowSortSpecDirty = true
 	}
-	win.img.imguiTooltipSimple(`When selected the % values in the table are
-scaled so they are relative to the function rather
-thean to the program as a whole.`)
+	win.img.imguiTooltipSimple(llit("RELATIVE_PROFILING"))
 
 	imgui.Spacing()
 
@@ -970,11 +962,11 @@ thean to the program as a whole.`)
 
 		// first column is a dummy column so that Selectable (span all columns) works correctly
 		width := imgui.ContentRegionAvail().X
-		imgui.TableSetupColumnV("Line", imgui.TableColumnFlagsPreferSortDescending, width*0.05, 0)
-		imgui.TableSetupColumnV("Source", imgui.TableColumnFlagsNoSort, width*0.55, 1)
-		imgui.TableSetupColumnV("Frame", imgui.TableColumnFlagsNoSortAscending|imgui.TableColumnFlagsDefaultSort, width*0.1, 2)
-		imgui.TableSetupColumnV("Avg", imgui.TableColumnFlagsNoSortAscending, width*0.1, 3)
-		imgui.TableSetupColumnV("Max", imgui.TableColumnFlagsNoSortAscending, width*0.1, 4)
+		imgui.TableSetupColumnV(lit("Line"), imgui.TableColumnFlagsPreferSortDescending, width*0.05, 0)
+		imgui.TableSetupColumnV(lit("Source"), imgui.TableColumnFlagsNoSort, width*0.55, 1)
+		imgui.TableSetupColumnV(lit("Frame"), imgui.TableColumnFlagsNoSortAscending|imgui.TableColumnFlagsDefaultSort, width*0.1, 2)
+		imgui.TableSetupColumnV(lit("Avg"), imgui.TableColumnFlagsNoSortAscending, width*0.1, 3)
+		imgui.TableSetupColumnV(lit("Max"), imgui.TableColumnFlagsNoSortAscending, width*0.1, 4)
 		imgui.TableSetupColumnV(string(fonts.CoProcKernel), imgui.TableColumnFlagsNoSort, width*0.05, 6)
 
 		imgui.TableSetupScrollFreeze(0, 1)
@@ -1056,9 +1048,9 @@ thean to the program as a whole.`)
 			if win.functionTabScale {
 				if stats.CyclesFunction.FrameValid {
 					if win.percentileFigures {
-						imgui.Text(fmt.Sprintf("%.02f", stats.CyclesFunction.FrameLoad))
+						imgui.Textf("%.02f", stats.CyclesFunction.FrameLoad)
 					} else {
-						imgui.Text(fmt.Sprintf("%.0f", stats.CyclesFunction.FrameCount))
+						imgui.Textf("%.0f", stats.CyclesFunction.FrameCount)
 					}
 				} else {
 					imgui.Text("-")
@@ -1066,9 +1058,9 @@ thean to the program as a whole.`)
 			} else {
 				if stats.CyclesProgram.FrameValid {
 					if win.percentileFigures {
-						imgui.Text(fmt.Sprintf("%.02f", stats.CyclesProgram.FrameLoad))
+						imgui.Textf("%.02f", stats.CyclesProgram.FrameLoad)
 					} else {
-						imgui.Text(fmt.Sprintf("%.0f", stats.CyclesProgram.FrameCount))
+						imgui.Textf("%.0f", stats.CyclesProgram.FrameCount)
 					}
 				} else {
 					imgui.Text("-")
@@ -1081,9 +1073,9 @@ thean to the program as a whole.`)
 			if win.functionTabScale {
 				if stats.CyclesFunction.AverageValid {
 					if win.percentileFigures {
-						imgui.Text(fmt.Sprintf("%.02f", stats.CyclesFunction.AverageLoad))
+						imgui.Textf("%.02f", stats.CyclesFunction.AverageLoad)
 					} else {
-						imgui.Text(fmt.Sprintf("%.0f", stats.CyclesFunction.AverageCount))
+						imgui.Textf("%.0f", stats.CyclesFunction.AverageCount)
 					}
 				} else {
 					imgui.Text("-")
@@ -1091,9 +1083,9 @@ thean to the program as a whole.`)
 			} else {
 				if stats.CyclesProgram.AverageValid {
 					if win.percentileFigures {
-						imgui.Text(fmt.Sprintf("%.02f", stats.CyclesProgram.AverageLoad))
+						imgui.Textf("%.02f", stats.CyclesProgram.AverageLoad)
 					} else {
-						imgui.Text(fmt.Sprintf("%.0f", stats.CyclesProgram.AverageCount))
+						imgui.Textf("%.0f", stats.CyclesProgram.AverageCount)
 					}
 				} else {
 					imgui.Text("-")
@@ -1106,9 +1098,9 @@ thean to the program as a whole.`)
 			if win.functionTabScale {
 				if stats.CyclesFunction.MaxValid {
 					if win.percentileFigures {
-						imgui.Text(fmt.Sprintf("%.02f", stats.CyclesFunction.MaxLoad))
+						imgui.Textf("%.02f", stats.CyclesFunction.MaxLoad)
 					} else {
-						imgui.Text(fmt.Sprintf("%.0f", stats.CyclesFunction.MaxCount))
+						imgui.Textf("%.0f", stats.CyclesFunction.MaxCount)
 					}
 				} else {
 					imgui.Text("-")
@@ -1116,9 +1108,9 @@ thean to the program as a whole.`)
 			} else {
 				if stats.CyclesProgram.MaxValid {
 					if win.percentileFigures {
-						imgui.Text(fmt.Sprintf("%.02f", stats.CyclesProgram.MaxLoad))
+						imgui.Textf("%.02f", stats.CyclesProgram.MaxLoad)
 					} else {
-						imgui.Text(fmt.Sprintf("%.0f", stats.CyclesProgram.MaxCount))
+						imgui.Textf("%.0f", stats.CyclesProgram.MaxCount)
 					}
 				} else {
 					imgui.Text("-")
@@ -1155,13 +1147,12 @@ func (win *winCoProcProfiling) tooltip(fn *dwarf.SourceFunction, ln *dwarf.Sourc
 	win.img.imguiTooltip(func() {
 		if fn.IsStub() {
 			if fn.Name == dwarf.DriverFunctionName {
-				imgui.Text("Instructions that are executed")
-				imgui.Text("outside of the ROM and in the driver")
+				win.img.imguiLongText("DRIVER_DESCRIPTION")
 			} else {
-				win.img.drawFilenameAndLineNumber(ln.File.Filename, ln.LineNumber, -1)
+				win.img.drawFilenameAndLineNumber(ln.File.ShortFilename, ln.LineNumber, -1)
 			}
 		} else {
-			win.img.drawFilenameAndLineNumber(ln.File.Filename, ln.LineNumber, -1)
+			win.img.drawFilenameAndLineNumber(ln.File.ShortFilename, ln.LineNumber, -1)
 		}
 
 		if fn.Kernel != profiling.FocusAll {
@@ -1169,15 +1160,15 @@ func (win *winCoProcProfiling) tooltip(fn *dwarf.SourceFunction, ln *dwarf.Sourc
 			imgui.Separator()
 			imgui.Spacing()
 
-			imgui.Text(fmt.Sprintf("%c Executed in: ", fonts.CoProcKernel))
+			imgui.Text(iconText(lit("Executed in"), fonts.CoProcKernel) + ": ")
 			if fn.Kernel&profiling.FocusVBLANK == profiling.FocusVBLANK {
-				imgui.Text("   VBLANK")
+				imgui.Text("   " + lit("VBLANK"))
 			}
 			if fn.Kernel&profiling.FocusScreen == profiling.FocusScreen {
-				imgui.Text("   Visible Screen")
+				imgui.Text("   " + lit("Visible Screen"))
 			}
 			if fn.Kernel&profiling.FocusOverscan == profiling.FocusOverscan {
-				imgui.Text("   Overscan")
+				imgui.Text("   " + lit("Overscan"))
 			}
 		}
 
@@ -1185,7 +1176,7 @@ func (win *winCoProcProfiling) tooltip(fn *dwarf.SourceFunction, ln *dwarf.Sourc
 			imgui.Spacing()
 			imgui.Separator()
 			imgui.Spacing()
-			win.img.drawDisasmForCoProc("coprocProfiling", ln.Instruction, ln, false, 0, true)
+			win.img.drawDisasmForCoProc("##coprocProfiling", ln.Instruction, ln, false, 0, true)
 		}
 
 	}, true)

@@ -164,7 +164,7 @@ func (win *winTracker) drawListing(history *tracker.Listing) {
 	if numEntries > 0 {
 		s, e := win.selection.limits()
 		drawDisabled(s == -1 || e == -1 || win.img.dbg.State() != govern.Paused, func() {
-			if imgui.Button("Replay") {
+			if imgui.Button(lit("Replay")) {
 				select {
 				case win.replay <- true:
 				default:
@@ -177,25 +177,25 @@ func (win *winTracker) drawListing(history *tracker.Listing) {
 	if imgui.BeginChildV("##trackerscroller", imgui.Vec2{X: 0, Y: imguiRemainingWinHeight() - win.pianoKeysHeight}, false, 0) {
 		if numEntries == 0 {
 			imgui.Spacing()
-			imgui.Text("Audio tracker history is empty")
+			imgui.Text(lit("Audio tracker history is empty"))
 		} else {
 			const numColumns = 12
 			flgs := imgui.TableFlagsScrollY
 			flgs |= imgui.TableFlagsSizingStretchProp
 			flgs |= imgui.TableFlagsNoHostExtendX
 
-			if imgui.BeginTableV("tracker", numColumns, flgs, imgui.Vec2{}, 0) {
+			if imgui.BeginTableV("##tracker", numColumns, flgs, imgui.Vec2{}, 0) {
 				imgui.TableSetupColumnV("", imgui.TableColumnFlagsNone, 15, 0)
 				imgui.TableSetupColumnV("AUDC0", imgui.TableColumnFlagsNone, 40, 1)
-				imgui.TableSetupColumnV("Distortion", imgui.TableColumnFlagsNone, 80, 2)
+				imgui.TableSetupColumnV(lit("Distortion"), imgui.TableColumnFlagsNone, 80, 2)
 				imgui.TableSetupColumnV("AUDF0", imgui.TableColumnFlagsNone, 40, 3)
-				imgui.TableSetupColumnV("Note", imgui.TableColumnFlagsNone, 30, 4)
+				imgui.TableSetupColumnV(lit("Note"), imgui.TableColumnFlagsNone, 30, 4)
 				imgui.TableSetupColumnV("AUDV0", imgui.TableColumnFlagsNone, 40, 5)
-				imgui.TableSetupColumnV("", imgui.TableColumnFlagsNone, 15, 6)
+				imgui.TableSetupColumnV(lit(""), imgui.TableColumnFlagsNone, 15, 6)
 				imgui.TableSetupColumnV("AUDC1", imgui.TableColumnFlagsNone, 40, 7)
-				imgui.TableSetupColumnV("Distortion", imgui.TableColumnFlagsNone, 80, 8)
+				imgui.TableSetupColumnV(lit("Distortion"), imgui.TableColumnFlagsNone, 80, 8)
 				imgui.TableSetupColumnV("AUDF1", imgui.TableColumnFlagsNone, 40, 9)
-				imgui.TableSetupColumnV("Note", imgui.TableColumnFlagsNone, 30, 10)
+				imgui.TableSetupColumnV(lit("Note"), imgui.TableColumnFlagsNone, 30, 10)
 				imgui.TableSetupColumnV("AUDV1", imgui.TableColumnFlagsNone, 40, 11)
 
 				imgui.TableSetupScrollFreeze(0, 1)
@@ -243,9 +243,9 @@ func (win *winTracker) drawListing(history *tracker.Listing) {
 					}
 
 					win.img.imguiTooltip(func() {
-						imgui.Text(fmt.Sprintf("Frame: %d", e.Coords.Frame))
-						imgui.Text(fmt.Sprintf("Scanline: %d", e.Coords.Scanline))
-						imgui.Text(fmt.Sprintf("Clock: %d", e.Coords.Clock))
+						imgui.Text(litf("Frame: %d", e.Coords.Frame))
+						imgui.Text(litf("Scanline: %d", e.Coords.Scanline))
+						imgui.Text(litf("Clock: %d", e.Coords.Clock))
 					}, true)
 
 					// context menu on right mouse button
@@ -323,11 +323,11 @@ func (win *winTracker) drawListing(history *tracker.Listing) {
 
 				// draw popup menu inside the table but outside the ListClipper loop
 				if imgui.BeginPopup(trackerContextID) {
-					if imgui.Selectable("Clear note history") {
+					if imgui.Selectable(lit("Clear note history")) {
 						win.img.dbg.PushFunction(win.img.dbg.Tracker.Reset)
 					}
 					drawDisabled(history.Stable && history.Balanced, func() {
-						if imgui.Selectable("Export to .tia") {
+						if imgui.Selectable(lit("Export to .tia")) {
 							history.Export(tracker.ExportTIA, win.img.cache.VCS.Mem.Cart.ShortName)
 						}
 					})
@@ -336,7 +336,7 @@ func (win *winTracker) drawListing(history *tracker.Listing) {
 							imgui.Spacing()
 							imgui.Separator()
 							imgui.Spacing()
-							if imgui.Selectable(fmt.Sprintf("Rewind (to %s)", win.contextEntry.Coords)) {
+							if imgui.Selectable(litf("Rewind to frame %d", win.contextEntry.Coords.Frame)) {
 								win.img.dbg.GotoCoords(win.contextEntry.Coords)
 							}
 						}

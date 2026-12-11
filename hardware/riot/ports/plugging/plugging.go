@@ -49,7 +49,7 @@ const (
 	PeriphGamepad    PeripheralID = "Gamepad"
 	PeriphPaddles    PeripheralID = "Paddles"
 	PeriphKeypad     PeripheralID = "Keypad"
-	PeriphSavekey    PeripheralID = "Savekey"
+	PeriphSavekey    PeripheralID = "SaveKey"
 	PeriphAtariVox   PeripheralID = "AtariVox"
 	PeriphKeyportari PeripheralID = "Keyportari"
 )
