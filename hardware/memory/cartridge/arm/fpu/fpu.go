@@ -28,5 +28,5 @@ func (fpu *FPU) Reset() {
 	for i := range fpu.Registers {
 		fpu.Registers[i] = 0x0
 	}
-	fpu.Status.SetRMode(FPRoundZero)
+	fpu.Status.SetRMode(FPRoundNearest)
 }
