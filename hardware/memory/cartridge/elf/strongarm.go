@@ -89,15 +89,15 @@ func (mem *elfMemory) injectRomByte(data uint8) bool {
 		return true
 	}
 
-	addrIn := uint16(mem.gpio.data[ADDR_IDR])
-	addrIn |= uint16(mem.gpio.data[ADDR_IDR+1]) << 8
+	addrIn := uint16(mem.gpio.data[ADDR_IDR_IDX])
+	addrIn |= uint16(mem.gpio.data[ADDR_IDR_IDX+1]) << 8
 	addrIn &= memorymap.MemtopCart
 
 	if addrIn != mem.strongarm.nextRomAddress {
 		return false
 	}
 
-	mem.gpio.data[DATA_ODR] = data
+	mem.gpio.data[DATA_ODR_IDX] = data
 	mem.strongarm.nextRomAddress++
 
 	return true
@@ -121,8 +121,8 @@ func (mem *elfMemory) yieldDataBus(addr uint16) bool {
 		return true
 	}
 
-	addrIn := uint16(mem.gpio.data[ADDR_IDR])
-	addrIn |= uint16(mem.gpio.data[ADDR_IDR+1]) << 8
+	addrIn := uint16(mem.gpio.data[ADDR_IDR_IDX])
+	addrIn |= uint16(mem.gpio.data[ADDR_IDR_IDX+1]) << 8
 	addrIn &= memorymap.MemtopCart
 
 	if addrIn != addr {
@@ -137,8 +137,8 @@ func (mem *elfMemory) yieldDataBusToStack() bool {
 		return true
 	}
 
-	addrIn := uint16(mem.gpio.data[ADDR_IDR])
-	addrIn |= uint16(mem.gpio.data[ADDR_IDR+1]) << 8
+	addrIn := uint16(mem.gpio.data[ADDR_IDR_IDX])
+	addrIn |= uint16(mem.gpio.data[ADDR_IDR_IDX+1]) << 8
 	addrIn &= memorymap.MemtopCart
 
 	if addrIn&0xfe00 != 0 {

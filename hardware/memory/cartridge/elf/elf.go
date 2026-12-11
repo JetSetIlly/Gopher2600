@@ -350,12 +350,12 @@ func (cart *Elf) Access(addr uint16, _ bool) (uint8, uint8, error) {
 
 		if addr == cart.mem.stream.peek().addr&memorymap.CartridgeBits {
 			e := cart.mem.stream.pull()
-			cart.mem.gpio.data[DATA_ODR] = e.data
+			cart.mem.gpio.data[DATA_ODR_IDX] = e.data
 		}
 	}
 
 	cart.mem.busStuffDelay = true
-	return cart.mem.gpio.data[DATA_ODR], mapper.CartDrivenPins, nil
+	return cart.mem.gpio.data[DATA_ODR_IDX], mapper.CartDrivenPins, nil
 }
 
 // AccessVolatile implements the mapper.CartMapper interface.
@@ -461,9 +461,9 @@ func (cart *Elf) AccessPassive(addr uint16, data uint8) error {
 	}
 
 	// set GPIO data and address information
-	cart.mem.gpio.data[DATA_IDR] = data
-	cart.mem.gpio.data[ADDR_IDR] = uint8(addr)
-	cart.mem.gpio.data[ADDR_IDR+1] = uint8(addr >> 8)
+	cart.mem.gpio.data[DATA_IDR_IDX] = data
+	cart.mem.gpio.data[ADDR_IDR_IDX] = uint8(addr)
+	cart.mem.gpio.data[ADDR_IDR_IDX+1] = uint8(addr >> 8)
 
 	// if byte-streaming is active then the access is relatively simple
 	if cart.mem.stream.active {
