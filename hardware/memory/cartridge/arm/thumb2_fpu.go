@@ -66,57 +66,105 @@ func (arm *ARM) decodeThumb2FPUDataProcessing(opcode uint16) decodeFunction {
 
 	switch opc1 & 0b1011 {
 	case 0b1011:
-		if opc2&0b1110 == 0b1100 {
-			if opc3&0b01 == 0b01 {
-				// "A7.7.228 VCVT, VCVTR (between floating-point and integer)" of "ARMv7-M"
-				// (to integer)
-				D := (arm.state.instruction32bitOpcodeHi & 0x40) >> 6
-				Vd := (opcode & 0xf000) >> 12
-				op := opcode&0x0080 == 0x0080
-				M := (opcode & 0x0020) >> 5
-				Vm := opcode & 0x000f
+		// the breakdown of opc1 is a little confusing. opc3 takes priority so that VMOV (immediate)
+		// can be recognised. in that case opc2 is instead interpreted as imm4H
+		//
+		// for other instructions opc3 is used to differentiate opc2 patterns. for example VNEG and
+		// VSQRT have the same opc2 but different opc3
 
-				unsigned := opc2&0x001 != 0x001
-				roundZero := op
-				d := Vd<<1 | D
+		if opc3 == 0b00 {
+			// "A7.7.239 VMOV (immediate)" of "ARMv7-M"
+			D := (arm.state.instruction32bitOpcodeHi & 0x40) >> 6
+			imm4H := arm.state.instruction32bitOpcodeHi & 0x000f
+			Vd := (opcode & 0xf000) >> 12
+			imm4L := opcode & 0x000f
 
-				var m uint16
-				var bits int
-				var regPrefix rune
+			var d uint16
+			var bits int
+			var regPrefix rune
 
-				if sz {
-					m = (M << 4) | Vm
-					bits = 64
-					regPrefix = 'D'
-				} else {
-					m = Vm<<1 | M
-					bits = 32
-					regPrefix = 'S'
+			if sz {
+				d = (D << 4) | Vd
+				bits = 64
+				regPrefix = 'D'
+			} else {
+				d = (Vd << 1) | D
+				bits = 32
+				regPrefix = 'S'
+			}
+
+			immediate := arm.state.fpu.VFPExpandImm(uint8((imm4H<<4)|imm4L), bits)
+
+			return func() *DisasmEntry {
+				if arm.decodeOnly {
+					return &DisasmEntry{
+						Is32bit:  true,
+						Operator: "VMOV",
+						Operand:  fmt.Sprintf("%c%d, #%d", regPrefix, d, immediate),
+					}
 				}
 
-				return func() *DisasmEntry {
-					if arm.decodeOnly {
-						e := &DisasmEntry{
-							Is32bit:  true,
-							Operator: "VCVT",
-							Operand:  fmt.Sprintf("%c%d, %c%d", regPrefix, d, regPrefix, m),
-						}
-						if unsigned {
-							e.Operator = fmt.Sprintf("%s.u%d.f%d", e.Operator, bits, bits)
-						} else {
-							e.Operator = fmt.Sprintf("%s.s%d.f%d", e.Operator, bits, bits)
-						}
-						return e
-					}
+				if sz {
+					panic("double precision VMOV (immediate)")
+				} else {
+					arm.state.fpu.Registers[d] = uint32(immediate)
+				}
+
+				return nil
+			}
+		} else {
+			if opc2&0b1110 == 0b1100 {
+				if opc3&0b01 == 0b01 {
+					// "A7.7.228 VCVT, VCVTR (between floating-point and integer)" of "ARMv7-M"
+					// (to integer)
+					D := (arm.state.instruction32bitOpcodeHi & 0x40) >> 6
+					Vd := (opcode & 0xf000) >> 12
+					op := opcode&0x0080 == 0x0080
+					M := (opcode & 0x0020) >> 5
+					Vm := opcode & 0x000f
+
+					unsigned := opc2&0x001 != 0x001
+					roundZero := op
+					d := Vd<<1 | D
+
+					var m uint16
+					var bits int
+					var regPrefix rune
 
 					if sz {
-						panic("double precision VCVT (to integer)")
+						m = (M << 4) | Vm
+						bits = 64
+						regPrefix = 'D'
 					} else {
-						arm.state.fpu.Registers[d] = uint32(arm.state.fpu.FPToFixed(uint64(arm.state.fpu.Registers[m]),
-							bits, 0, unsigned, roundZero, true))
+						m = Vm<<1 | M
+						bits = 32
+						regPrefix = 'S'
 					}
 
-					return nil
+					return func() *DisasmEntry {
+						if arm.decodeOnly {
+							e := &DisasmEntry{
+								Is32bit:  true,
+								Operator: "VCVT",
+								Operand:  fmt.Sprintf("%c%d, %c%d", regPrefix, d, regPrefix, m),
+							}
+							if unsigned {
+								e.Operator = fmt.Sprintf("%s.u%d.f%d", e.Operator, bits, bits)
+							} else {
+								e.Operator = fmt.Sprintf("%s.s%d.f%d", e.Operator, bits, bits)
+							}
+							return e
+						}
+
+						if sz {
+							panic("double precision VCVT (to integer)")
+						} else {
+							arm.state.fpu.Registers[d] = uint32(arm.state.fpu.FPToFixed(uint64(arm.state.fpu.Registers[m]),
+								bits, 0, unsigned, roundZero, true))
+						}
+
+						return nil
+					}
 				}
 			}
 		}
@@ -492,48 +540,6 @@ func (arm *ARM) decodeThumb2FPUDataProcessing(opcode uint16) decodeFunction {
 
 					return nil
 				}
-			}
-		}
-
-		if opc3&0b11 == 0b00 {
-			// "A7.7.239 VMOV (immediate)" of "ARMv7-M"
-			D := (arm.state.instruction32bitOpcodeHi & 0x40) >> 6
-			imm4H := arm.state.instruction32bitOpcodeHi & 0x000f
-			Vd := (opcode & 0xf000) >> 12
-			imm4L := opcode & 0x000f
-
-			var d uint16
-			var bits int
-			var regPrefix rune
-
-			if sz {
-				d = (D << 4) | Vd
-				bits = 64
-				regPrefix = 'D'
-			} else {
-				d = (Vd << 1) | D
-				bits = 32
-				regPrefix = 'S'
-			}
-
-			immediate := arm.state.fpu.VFPExpandImm(uint8((imm4H<<4)|imm4L), bits)
-
-			return func() *DisasmEntry {
-				if arm.decodeOnly {
-					return &DisasmEntry{
-						Is32bit:  true,
-						Operator: "VMOV",
-						Operand:  fmt.Sprintf("%c%d, #%d", regPrefix, d, immediate),
-					}
-				}
-
-				if sz {
-					panic("double precision VMOV (immediate)")
-				} else {
-					arm.state.fpu.Registers[d] = uint32(immediate)
-				}
-
-				return nil
 			}
 		}
 
