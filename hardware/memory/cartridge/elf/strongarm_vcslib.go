@@ -210,10 +210,11 @@ func snoopDataBus(mem *elfMemory) {
 	if addrIn == mem.strongarm.nextRomAddress {
 		// setting return value
 		mem.arm.RegisterSet(0, uint32(mem.gpio.data[DATA_IDR_IDX]))
+		mem.stream.snoopDataBus = false
 
 		// continue with additional NOP or end strongarm immediately
-		if mem.followSnoopBusWithNOP {
-			mem.followSnoopBusWithNOP = false
+		if mem.stream.followSnoopBusWithNOP {
+			mem.stream.followSnoopBusWithNOP = false
 			mem.runStrongArmFunction(vcsNop2)
 		} else {
 			mem.endStrongArmFunction()
@@ -231,8 +232,8 @@ func snoopDataBus_streaming(mem *elfMemory, addr uint16) {
 		mem.stream.snoopDataBus = false
 
 		// continue with additional NOP or end strongarm immediately
-		if mem.followSnoopBusWithNOP {
-			mem.followSnoopBusWithNOP = false
+		if mem.stream.followSnoopBusWithNOP {
+			mem.stream.followSnoopBusWithNOP = false
 			mem.runStrongArmFunction(vcsNop2)
 		}
 	}
@@ -254,10 +255,10 @@ func vcsRead4(mem *elfMemory) {
 		}
 	case 2:
 		if mem.injectRomByte(uint8(address >> 8)) {
+			mem.stream.snoopDataBus = true
 			if mem.stream.active {
 				mem.endStrongArmFunction()
 				mem.stream.startDrain()
-				mem.stream.snoopDataBus = true
 			} else {
 				mem.setStrongArmFunction(snoopDataBus)
 			}
@@ -281,11 +282,11 @@ func vcsRead6(mem *elfMemory) {
 		}
 	case 2:
 		if mem.injectRomByte(uint8(address >> 8)) {
-			mem.followSnoopBusWithNOP = true
+			mem.stream.followSnoopBusWithNOP = true
+			mem.stream.snoopDataBus = true
 			if mem.stream.active {
 				mem.endStrongArmFunction()
 				mem.stream.startDrain()
-				mem.stream.snoopDataBus = true
 			} else {
 				mem.setStrongArmFunction(snoopDataBus)
 			}

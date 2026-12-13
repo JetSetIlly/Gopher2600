@@ -399,7 +399,18 @@ func (cart *Elf) runARM(addr uint16) bool {
 	// call arm once and then check for yield conditions
 	var cycles float32
 	cart.mem.yield, cycles = cart.arm.Run()
-	cart.mem.cycles += cycles
+
+	// we only accumulate cycles if we're not waiting on the data bus for snooping
+	//
+	// the relative complexity of this solution suggests that cycle accumulation and checking needs
+	// improving in the ELF package
+	if !cart.mem.stream.snoopDataBus {
+		// we also don't want long running sections of program to not be counted. preventing
+		// sections of less than 50 seems to be enough to prevent run-a-way snoopDataBus calls
+		if cart.mem.cycles < 50 {
+			cart.mem.cycles += cycles
+		}
+	}
 
 	// keep calling runArm() for as long as program does not need to sync with the VCS
 	for cart.mem.yield.Type != coprocessor.YieldSyncWithVCS {
@@ -476,10 +487,7 @@ func (cart *Elf) AccessPassive(addr uint16, data uint8) error {
 	// arrived through experimentation. a more efficient way of doing this
 	// hasn't been discovered yet
 
-	runStrongarm := func() bool {
-		if cart.mem.strongarm.running.function == nil {
-			return false
-		}
+	if cart.mem.strongarm.running.function != nil {
 		cart.mem.strongarm.running.function(cart.mem)
 		if cart.mem.strongarm.running.function == nil {
 			if cart.runARM(addr) {
@@ -487,25 +495,6 @@ func (cart *Elf) AccessPassive(addr uint16, data uint8) error {
 					cart.mem.strongarm.running.function(cart.mem)
 				}
 			}
-		}
-		return true
-	}
-
-	if runStrongarm() {
-		return nil
-	}
-
-	if cart.runARM(addr) {
-		if runStrongarm() {
-			return nil
-		}
-
-		if cart.runARM(addr) {
-			if runStrongarm() {
-				return nil
-			}
-
-			_ = cart.runARM(addr)
 		}
 	}
 
