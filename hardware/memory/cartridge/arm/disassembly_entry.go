@@ -126,6 +126,7 @@ func (arm *ARM) completeDisasmEntry(e *DisasmEntry, opcode uint16, includeLiveIn
 	if includeLiveInformation {
 		e.Registers = arm.state.registers
 		e.CyclesSequence = arm.state.cycleOrder.String()
+		e.Cycles = int(arm.state.stretchedCycles)
 		e.MAMCR = int(arm.state.mam.mamcr)
 		e.BranchTrail = arm.state.branchTrail
 		e.MergedIS = arm.state.mergedIS
