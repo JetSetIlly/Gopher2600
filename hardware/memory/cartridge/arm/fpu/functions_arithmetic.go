@@ -15,6 +15,8 @@
 
 package fpu
 
+import "math"
+
 func (fpu *FPU) FPDiv(op1 uint64, op2 uint64, N int, fpscrControlled bool) uint64 {
 	// page A2-55 of "ARMv7-M"
 
@@ -265,26 +267,32 @@ func (fpu *FPU) FPMulAdd(addend uint64, op1 uint64, op2 uint64, N int, fpscrCont
 		infP := inf1 || inf2
 		zeroP := zero1 || zero2
 
-		// "Non SNaN-generated Invalid Operation cases are multiplies of zero by infinity and
-		// additions of opposite-signed infinities"
 		if (inf1 && zero2) || (zero1 && inf2) || (infA && infP && signA == !signP) {
+			// "Non SNaN-generated Invalid Operation cases are multiplies of zero by infinity and
+			// additions of opposite-signed infinities"
 			result = fpu.FPDefaultNaN(N)
 			fpu.FPProcessException(FPExc_InvalidOp, fpscr)
 
-			// "Other cases involving infinities produce an infinity of the same sign"
 		} else if (infA && !signA) || (infP && !signP) {
+			// "Other cases involving infinities produce an infinity of the same sign"
 			result = fpu.FPInfinity(false, N)
 		} else if (infA && signA) || (infP && signP) {
 			result = fpu.FPInfinity(true, N)
 
+		} else if zeroA && zeroP && signA == signP {
 			// "Cases where the result is exactly zero and its sign is not determined by the
 			// rounding mode are addition of the same-signed zeros"
-		} else if zeroA && zeroP && signA == signP {
 			result = fpu.FPZero(signA, N)
 
-			// Otherwise calculate numerical result and round it
 		} else {
-			resultValue := valueA + (value1 * value2)
+			// otherwise calculate numerical result and round it
+
+			// using Go's implementation of fused multiply/add
+			//
+			// note that there may be an issue with rounding when working with N of 64 but this
+			// hasn't been fully investigated yet
+			resultValue := math.FMA(value1, value2, valueA)
+
 			if resultValue == 0.0 {
 				resultSign := fpscr.RMode() == FPRoundNegInf
 				result = fpu.FPZero(resultSign, N)

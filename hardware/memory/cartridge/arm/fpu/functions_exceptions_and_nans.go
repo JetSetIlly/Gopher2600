@@ -59,8 +59,12 @@ func (fpu *FPU) FPProcessNaN(typ FPType, N int, op uint64, fpscr FPSCR) uint64 {
 	result := op
 
 	if typ == FPType_SNaN {
-		result = result | (0x01 << topfrac)
-		fpu.FPProcessException(FPExc_InvalidOp, fpscr)
+		// only raise InvalidOp and convert if this is a new SNaN and not already QNaN
+		if (op & (1 << (topfrac - 1))) == 0 {
+			// convert to QNaN by setting top bit
+			result = result | (uint64(1) << topfrac)
+			fpu.FPProcessException(FPExc_InvalidOp, fpscr)
+		}
 	}
 
 	if fpscr.DN() {

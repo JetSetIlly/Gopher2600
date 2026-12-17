@@ -84,7 +84,7 @@ func (fpu *FPU) FPUnpack(fpval uint64, N int, fpscr FPSCR) (FPType, bool, float6
 				typ = FPType_Infinity
 				value = math.Pow(2, 1000000)
 			} else {
-				if frac16>>F == 0x01 {
+				if frac16>>(F-1) == 0x01 {
 					typ = FPType_QNaN
 				} else {
 					typ = FPType_SNaN
@@ -119,7 +119,7 @@ func (fpu *FPU) FPUnpack(fpval uint64, N int, fpscr FPSCR) (FPType, bool, float6
 				typ = FPType_Infinity
 				value = math.Pow(2, 1000000)
 			} else {
-				if frac32>>F == 0x01 {
+				if frac32>>(F-1) == 0x01 {
 					typ = FPType_QNaN
 				} else {
 					typ = FPType_SNaN
@@ -154,7 +154,7 @@ func (fpu *FPU) FPUnpack(fpval uint64, N int, fpscr FPSCR) (FPType, bool, float6
 				typ = FPType_Infinity
 				value = math.Pow(2, 1000000)
 			} else {
-				if frac64>>F == 0x01 {
+				if frac64>>(F-1) == 0x01 {
 					typ = FPType_QNaN
 				} else {
 					typ = FPType_SNaN

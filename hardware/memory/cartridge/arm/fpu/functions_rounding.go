@@ -19,10 +19,6 @@ import (
 	"math"
 )
 
-func powInt(a, b int) int {
-	return int(math.Pow(float64(a), float64(b)))
-}
-
 func (fpu *FPU) FPRound(value float64, N int, fpscr FPSCR) uint64 {
 	// on pages A2-50 to A2-52 of "ARMv7-M"
 
@@ -50,7 +46,7 @@ func (fpu *FPU) FPRound(value float64, N int, fpscr FPSCR) uint64 {
 		panic("unsupported number of bits in FPRound()")
 	}
 
-	minExp := 2 - powInt(2, E-1)
+	minExp := 2 - (1 << (E - 1))
 	F := N - E - 1
 
 	// "Split value into sign, unrounded mantissa and exponent"
@@ -85,7 +81,7 @@ func (fpu *FPU) FPRound(value float64, N int, fpscr FPSCR) uint64 {
 	}
 
 	// 2 raised to the F power is a common calculation
-	p2F := powInt(2, F)
+	p2F := 1 << F
 
 	// "Get the unrounded mantissa as an integer, and the “units in last place” rounding error"
 	intMant := int(mantissa * float64(p2F))
@@ -122,14 +118,16 @@ func (fpu *FPU) FPRound(value float64, N int, fpscr FPSCR) uint64 {
 
 	if roundUp {
 		intMant++
+
 		if intMant == p2F {
-			// "rounded up from denormalised to normalised"
-			biasedExp = 1
-		}
-		if intMant == powInt(2, (F+1)) {
-			// rounded up to next exponent
-			biasedExp++
-			intMant /= 2
+			if biasedExp == 0 {
+				// Rounded up from subnormal to the smallest normal.
+				biasedExp = 1
+			} else {
+				// Rounded up to the next exponent.
+				biasedExp++
+				intMant = 0
+			}
 		}
 	}
 
@@ -139,7 +137,7 @@ func (fpu *FPU) FPRound(value float64, N int, fpscr FPSCR) uint64 {
 
 	if N != 16 || !fpscr.AHP() {
 		// "Single, double or IEEE half precision"
-		if biasedExp >= powInt(2, E)-1 {
+		if biasedExp >= (1<<E)-1 {
 			if overflowToInf {
 				result = fpu.FPInfinity(sign, N)
 			} else {
@@ -151,16 +149,16 @@ func (fpu *FPU) FPRound(value float64, N int, fpscr FPSCR) uint64 {
 			roundingError = 1.0
 		} else {
 			if sign {
-				result = uint64((1<<(N-1))-1) ^ 0xffffffffffffffff
+				result = uint64(1) << (N - 1)
 			}
 			result = result | uint64(biasedExp<<F) | uint64(intMant)
 		}
 	} else {
 		// "Alternative half precision (with N==16)"
-		if biasedExp >= powInt(2, E) {
+		if biasedExp >= 1<<E {
 			result = 0x7fff
 			if sign {
-				result |= 0xffffffffffff8000
+				result |= 8000
 			}
 			fpu.FPProcessException(FPExc_InvalidOp, fpscr)
 
@@ -168,7 +166,7 @@ func (fpu *FPU) FPRound(value float64, N int, fpscr FPSCR) uint64 {
 			roundingError = 0.0
 		} else {
 			if sign {
-				result = uint64((1<<(N-1))-1) ^ 0xffffffffffffffff
+				result = uint64(1) << (N - 1)
 			}
 			result = result | uint64(biasedExp<<F) | uint64(intMant)
 		}
