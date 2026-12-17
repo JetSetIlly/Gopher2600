@@ -19,13 +19,14 @@ import "math"
 
 func (fpu *FPU) FixedToFP(operand uint64, N int, fractionBits int, unsigned bool, nearest bool, fpscrControlled bool) uint64 {
 	// page A2-59 of "ARMv7-M"
-
 	var fpscr FPSCR
+
 	if fpscrControlled {
 		fpscr = fpu.Status
 	} else {
 		fpscr = fpu.StandardFPSCRValue()
 	}
+
 	if nearest {
 		fpscr.SetRMode(FPRoundNearest)
 	}
@@ -35,16 +36,22 @@ func (fpu *FPU) FixedToFP(operand uint64, N int, fractionBits int, unsigned bool
 	switch N {
 	case 32:
 		if unsigned {
-			realOperand = float64(uint32(operand) / uint32(math.Pow(2, float64(fractionBits))))
+			realOperand = math.Ldexp(
+				float64(uint32(operand)), -fractionBits)
 		} else {
-			realOperand = float64(int32(operand) / int32(math.Pow(2, float64(fractionBits))))
+			realOperand = math.Ldexp(
+				float64(int32(operand)), -fractionBits)
 		}
+
 	case 64:
 		if unsigned {
-			realOperand = float64(operand / uint64(math.Pow(2, float64(fractionBits))))
+			realOperand = math.Ldexp(
+				float64(operand), -fractionBits)
 		} else {
-			realOperand = float64(int64(operand) / int64(math.Pow(2, float64(fractionBits))))
+			realOperand = math.Ldexp(
+				float64(int64(operand)), -fractionBits)
 		}
+
 	default:
 		panic("unsupported number of bits in FixedToFP()")
 	}
@@ -52,6 +59,7 @@ func (fpu *FPU) FixedToFP(operand uint64, N int, fractionBits int, unsigned bool
 	if realOperand == 0.0 {
 		return fpu.FPZero(false, N)
 	}
+
 	return fpu.FPRound(realOperand, N, fpscr)
 }
 
@@ -60,12 +68,21 @@ func (fpu *FPU) FPToFixed(operand uint64, N int, fractionBits int, unsigned bool
 
 	// comments in quotation marks are taken from the psuedo code for FPToFixed()
 
+	if N != 32 && N != 64 {
+		panic("unsupported number of bits in FPToFixed()")
+	}
+
+	if fractionBits < 0 {
+		panic("negative fractionBits in FPToFixed()")
+	}
+
 	var fpscr FPSCR
 	if fpscrControlled {
 		fpscr = fpu.Status
 	} else {
 		fpscr = fpu.StandardFPSCRValue()
 	}
+
 	if roundZero {
 		fpscr.SetRMode(FPRoundZero)
 	}
@@ -82,37 +99,107 @@ func (fpu *FPU) FPToFixed(operand uint64, N int, fractionBits int, unsigned bool
 
 	// "Scale value by specified number of fraction bits, then start rounding to an integer
 	// and determine the rounding error"
-	val = val * math.Pow(2, float64(fractionBits))
-	intResult := int(val)
-	roundingError := val - float64(intResult)
+	val = math.Ldexp(val, fractionBits)
 
-	// "Apply the specified rounding mode"
+	var intResult float64
+	var roundingError float64
+
+	if math.IsInf(val, 0) {
+		intResult = val
+		roundingError = 0
+	} else {
+		if math.IsNaN(val) {
+			fpu.FPProcessException(FPExc_InvalidOp, fpscr)
+			val = 0
+		}
+
+		intResult = math.Floor(val)
+		roundingError = val - intResult
+	}
+
+	// apply rounding
 	var roundUp bool
 
 	switch fpscr.RMode() {
 	case FPRoundNearest:
-		roundUp = (roundingError > 0.5) || (roundingError == 0.5 && intResult&0x01 == 0x01)
+		roundUp = roundingError > 0.5 ||
+			(roundingError == 0.5 &&
+				math.Mod(math.Abs(intResult), 2.0) == 1.0)
+
 	case FPRoundPlusInf:
 		roundUp = roundingError != 0.0
+
 	case FPRoundNegInf:
 		roundUp = false
+
 	case FPRoundZero:
-		roundUp = (roundingError != 0.0 && intResult < 0)
+		roundUp = roundingError != 0.0 && intResult < 0
+
+	default:
+		panic("unsupported rounding mode in FPToFixed()")
 	}
 
 	if roundUp {
 		intResult++
 	}
 
+	// saturate results
 	var result uint64
 	var overflow bool
 
-	if unsigned {
-		result, overflow = UnsignedSatQ(intResult, N)
-	} else {
-		result, overflow = SignedSatQ(intResult, N)
+	switch N {
+	case 32:
+		if unsigned {
+			switch {
+			case intResult < 0:
+				result = 0
+				overflow = true
+			case intResult >= math.Ldexp(1.0, 32):
+				result = uint64((uint64(1) << 32) - 1)
+				overflow = true
+			default:
+				result = uint64(uint32(intResult))
+			}
+		} else {
+			switch {
+			case intResult < -math.Ldexp(1.0, 31):
+				result = uint64(uint32(1 << 31))
+				overflow = true
+			case intResult >= math.Ldexp(1.0, 31):
+				result = uint64(uint32((1 << 31) - 1))
+				overflow = true
+			default:
+				result = uint64(uint32(int32(intResult)))
+			}
+		}
+
+	case 64:
+		if unsigned {
+			switch {
+			case intResult < 0:
+				result = 0
+				overflow = true
+			case intResult >= math.Ldexp(1.0, 64):
+				result = ^uint64(0)
+				overflow = true
+			default:
+				result = uint64(intResult)
+			}
+		} else {
+			switch {
+			case intResult < -math.Ldexp(1.0, 63):
+				result = uint64(1 << 63)
+				overflow = true
+			case intResult >= math.Ldexp(1.0, 63):
+				result = uint64((1 << 63) - 1)
+				overflow = true
+			default:
+				result = uint64(int64(intResult))
+			}
+		}
 	}
 
+	// set exception flags if appropriate
 	if overflow {
 		fpu.FPProcessException(FPExc_InvalidOp, fpscr)
 	} else if roundingError != 0.0 {

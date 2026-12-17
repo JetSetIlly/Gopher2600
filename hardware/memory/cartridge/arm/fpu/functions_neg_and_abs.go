@@ -18,7 +18,7 @@ package fpu
 func (fpu *FPU) FPNeg(value uint64, N int) uint64 {
 	switch N {
 	case 32:
-		return value ^ 0xffffffff80000000
+		return value ^ 0x0000000080000000
 	case 64:
 		return value ^ 0x8000000000000000
 	}

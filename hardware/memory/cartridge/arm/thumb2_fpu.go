@@ -142,9 +142,13 @@ func (arm *ARM) decodeThumb2FPUDataProcessing(opcode uint16) decodeFunction {
 
 					return func() *DisasmEntry {
 						if arm.decodeOnly {
+							operator := "VCVT"
+							if op {
+								operator = "VCVTR"
+							}
 							e := &DisasmEntry{
 								Is32bit:  true,
-								Operator: "VCVT",
+								Operator: operator,
 								Operand:  fmt.Sprintf("%c%d, %c%d", regPrefix, d, regPrefix, m),
 							}
 							if unsigned {
@@ -192,9 +196,9 @@ func (arm *ARM) decodeThumb2FPUDataProcessing(opcode uint16) decodeFunction {
 				var bits int
 
 				// in the reference manual "sz" is called "sx" on the page
-				// where this VCVT is described. I think this is distinguish
+				// where this VCVT is described. I think this is to distinguish
 				// it from the sx bit, which is a different type of size
-				// used to determin the number of fracBits
+				// used to determine the number of fracBits
 				if sz {
 					d = (D << 4) | Vd
 					regPrefix = 'D'
@@ -252,8 +256,12 @@ func (arm *ARM) decodeThumb2FPUDataProcessing(opcode uint16) decodeFunction {
 							if U {
 								panic("single precision VCVT (to floating point, unsigned)")
 							} else {
-								r := arm.state.fpu.FixedToFP(uint64(arm.state.fpu.Registers[d]), 32, int(fracBits), U, false, true)
-								arm.state.fpu.Registers[d] = uint32(r)
+								if sx {
+									r := arm.state.fpu.FixedToFP(uint64(arm.state.fpu.Registers[d]), 32, int(fracBits), U, false, true)
+									arm.state.fpu.Registers[d] = uint32(r)
+								} else {
+									panic("single precision VCVT (to floating point, signed)")
+								}
 							}
 						}
 					}
@@ -265,7 +273,8 @@ func (arm *ARM) decodeThumb2FPUDataProcessing(opcode uint16) decodeFunction {
 		if opc2&0b1111 == 0b1000 {
 			if opc3&0b01 == 0b01 {
 				// "A7.7.228 VCVT, VCVTR (between floating-point and integer)" of "ARMv7-M"
-				// (to floating point)
+				// (to floating point) although not that to floating point is always VCVT and
+				// never VCVTR
 				D := (arm.state.instruction32bitOpcodeHi & 0x40) >> 6
 				Vd := (opcode & 0xf000) >> 12
 				op := opcode&0x0080 == 0x0080
@@ -427,10 +436,7 @@ func (arm *ARM) decodeThumb2FPUDataProcessing(opcode uint16) decodeFunction {
 					}
 
 					if sz {
-						v := uint64(arm.state.registers[m])<<32 | uint64(arm.state.registers[m+1])
-						v = arm.state.fpu.FPNeg(v, 64)
-						arm.state.fpu.Registers[d] = uint32(v)
-						arm.state.fpu.Registers[d+1] = uint32(v >> 32)
+						panic("double precision VNEG")
 					} else {
 						arm.state.fpu.Registers[d] = uint32(arm.state.fpu.FPNeg(uint64(arm.state.fpu.Registers[m]), 32))
 					}
@@ -1170,7 +1176,7 @@ func (arm *ARM) decodeThumb2FPURegisterLoadStore(opcode uint16) decodeFunction {
 				return &DisasmEntry{
 					Is32bit:  true,
 					Operator: "VSTR",
-					Operand:  fmt.Sprintf("%c%d, R%d, #%c%d", regPrefix, d, Rn, indexingSign, imm32),
+					Operand:  fmt.Sprintf("%c%d, [R%d, #%c%d]", regPrefix, d, Rn, indexingSign, imm32),
 				}
 			}
 
