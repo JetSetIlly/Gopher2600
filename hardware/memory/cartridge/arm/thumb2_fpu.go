@@ -809,12 +809,10 @@ func (arm *ARM) decodeThumb2FPUDataProcessing(opcode uint16) decodeFunction {
 	// the fused multiply-addition instructions are not listed in the
 	// table in section A6.4 of "ARMv7-M" but they belong here anyway
 
-	case 0b1001:
-		// "A7.7.234 VFNMA, VFNMS" of "ARMv7-M"
-		panic("VFNMA, VFNMS")
-
-	case 0b1010:
-		// "A7.7.233 VFMA, VFMS" of "ARMv7-M"
+	case 0b1010, 0b1001:
+		// "A7.7.233 VFMA, VFMS" of "ARMv7-M" for 0b1010
+		// and
+		// "A7.7.234 VFNMA, VFNMS" of "ARMv7-M" for 0b1001
 		D := (arm.state.instruction32bitOpcodeHi & 0x40) >> 6
 		Vn := arm.state.instruction32bitOpcodeHi & 0x000f
 		Vd := (opcode & 0xf000) >> 12
@@ -847,16 +845,32 @@ func (arm *ARM) decodeThumb2FPUDataProcessing(opcode uint16) decodeFunction {
 			if arm.decodeOnly {
 				operand := fmt.Sprintf("%c%d, %c%d, %c%d", regPrefix, d, regPrefix, n, regPrefix, m)
 				if op {
-					return &DisasmEntry{
-						Is32bit:  true,
-						Operator: "VFMS",
-						Operand:  operand,
+					if opc1 == 0b1001 {
+						return &DisasmEntry{
+							Is32bit:  true,
+							Operator: "VFNMA",
+							Operand:  operand,
+						}
+					} else {
+						return &DisasmEntry{
+							Is32bit:  true,
+							Operator: "VFMS",
+							Operand:  operand,
+						}
 					}
 				} else {
-					return &DisasmEntry{
-						Is32bit:  true,
-						Operator: "VFMA",
-						Operand:  operand,
+					if opc1 == 0b1001 {
+						return &DisasmEntry{
+							Is32bit:  true,
+							Operator: "VFNMS",
+							Operand:  operand,
+						}
+					} else {
+						return &DisasmEntry{
+							Is32bit:  true,
+							Operator: "VFMA",
+							Operand:  operand,
+						}
 					}
 				}
 			}
@@ -868,7 +882,14 @@ func (arm *ARM) decodeThumb2FPUDataProcessing(opcode uint16) decodeFunction {
 				if op {
 					v = arm.state.fpu.FPNeg(v, bits)
 				}
-				r := arm.state.fpu.FPMulAdd(uint64(arm.state.fpu.Registers[d]), // addend operand
+
+				// differentiate VFMA & VFMS from VFNMA & VFNMS
+				w := uint64(arm.state.fpu.Registers[d])
+				if opc1 == 0b1001 {
+					w = arm.state.fpu.FPNeg(w, bits)
+				}
+
+				r := arm.state.fpu.FPMulAdd(w, // addend operand
 					v, uint64(arm.state.fpu.Registers[m]), // mutliplication operands
 					bits, true)
 				arm.state.fpu.Registers[d] = uint32(r)
