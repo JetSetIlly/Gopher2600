@@ -31,6 +31,8 @@ func UnsignedSatQ(i int, N int) (uint64, bool) {
 	switch {
 	case i < 0:
 		return 0, true
+	case N == 64:
+		return uint64(i), true
 	case uint64(i) > mask:
 		return mask, true
 	default:

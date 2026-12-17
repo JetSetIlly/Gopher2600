@@ -42,9 +42,9 @@ func (fpu *FPU) FPZero(sign bool, N int) uint64 {
 
 	switch N {
 	case 16:
-		return 0xfffffffffff8000
+		return 0x8000
 	case 32:
-		return 0xfffffff80000000
+		return 0x80000000
 	case 64:
 		return 0x800000000000000
 	}
@@ -70,11 +70,10 @@ func (fpu *FPU) FPInfinity(sign bool, N int) uint64 {
 
 	F := N - E - 1
 	exp := uint64((1 << E) - 1)
-	var S uint64
 	if sign {
-		S = uint64(1<<(E+F)-1) ^ 0xffffffffffffffff
+		return uint64(1<<(N-1)) | (exp << F)
 	}
-	return S | (exp << F)
+	return exp << F
 }
 
 func (fpu *FPU) FPMaxNormal(sign bool, N int) uint64 {
@@ -96,11 +95,10 @@ func (fpu *FPU) FPMaxNormal(sign bool, N int) uint64 {
 	F := N - E - 1
 	exp := uint64((1<<(E-1))-1) << 1
 	frac := uint64((1 << F) - 1)
-	var S uint64
 	if sign {
-		S = uint64(1<<(E+F)-1) ^ 0xffffffffffffffff
+		return uint64(1<<(N-1)) | (exp << F) | frac
 	}
-	return S | (exp << F) | frac
+	return (exp << F) | frac
 }
 
 func (fpu *FPU) FPDefaultNaN(N int) uint64 {

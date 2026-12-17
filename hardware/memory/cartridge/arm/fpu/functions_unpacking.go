@@ -17,7 +17,6 @@ package fpu
 
 import (
 	"math"
-	"math/bits"
 )
 
 type FPType int
@@ -35,9 +34,6 @@ func (fpu *FPU) FPUnpack(fpval uint64, N int, fpscr FPSCR) (FPType, bool, float6
 
 	// comments in quotation marks are taken from the psuedo code for FPUnpack()
 
-	// this block is not in the pseudocode of FPUnpack() but it helps us with
-	// our calls to bits.OnesCount() when figuring out if a number represents
-	// infinity or a NaN
 	var E int
 	switch N {
 	case 16:
@@ -73,9 +69,9 @@ func (fpu *FPU) FPUnpack(fpval uint64, N int, fpscr FPSCR) (FPType, bool, float6
 		sign = fpval&0x8000 == 0x8000
 		exp16 := (fpval & 0x7c00) >> 10
 		frac16 := fpval & 0x3ff
-		if bits.OnesCount64(exp16) == 0 {
+		if exp16 == 0 {
 			// "Produce zero if value is zero"
-			if bits.OnesCount64(frac16) == 0 {
+			if frac16 == 0 {
 				typ = FPType_Zero
 				value = 0.0
 			} else {
@@ -83,8 +79,8 @@ func (fpu *FPU) FPUnpack(fpval uint64, N int, fpscr FPSCR) (FPType, bool, float6
 				value = math.Pow(2, -14) * float64(frac16) * math.Pow(2, -10)
 				typ = FPType_Nonzero
 			}
-		} else if bits.OnesCount64(exp16) == E && !fpscr.AHP() {
-			if bits.OnesCount64(frac16) == 0 {
+		} else if exp16 == uint64((1<<E)-1) && !fpscr.AHP() {
+			if frac16 == 0 {
 				typ = FPType_Infinity
 				value = math.Pow(2, 1000000)
 			} else {
@@ -104,12 +100,12 @@ func (fpu *FPU) FPUnpack(fpval uint64, N int, fpscr FPSCR) (FPType, bool, float6
 		sign = fpval&0x80000000 == 0x80000000
 		exp32 := (fpval & 0x7f800000) >> 23
 		frac32 := fpval & 0x007fffff
-		if bits.OnesCount64(exp32) == 0 {
+		if exp32 == 0 {
 			// "Produce zero if value is zero of flush-to-zero is selected"
-			if bits.OnesCount64(frac32) == 0 || fpscr.FZ() {
+			if frac32 == 0 || fpscr.FZ() {
 				typ = FPType_Zero
 				value = 0.0
-				if bits.OnesCount64(frac32) != 0 {
+				if frac32 != 0 {
 					// "denormalised input flushed to zero"
 					fpu.FPProcessException(FPExc_InputDenorm, fpscr)
 				}
@@ -118,8 +114,8 @@ func (fpu *FPU) FPUnpack(fpval uint64, N int, fpscr FPSCR) (FPType, bool, float6
 				value = math.Pow(2.0, -126) * (float64(frac32) * math.Pow(2.0, -23))
 				typ = FPType_Nonzero
 			}
-		} else if bits.OnesCount64(exp32) == E {
-			if bits.OnesCount64(frac32) == 0 {
+		} else if exp32 == uint64((1<<E)-1) {
+			if frac32 == 0 {
 				typ = FPType_Infinity
 				value = math.Pow(2, 1000000)
 			} else {
@@ -139,12 +135,12 @@ func (fpu *FPU) FPUnpack(fpval uint64, N int, fpscr FPSCR) (FPType, bool, float6
 		sign = fpval&0x8000000000000000 == 0x8000000000000000
 		exp64 := (fpval & 0x7ff0000000000000) >> 52
 		frac64 := fpval & 0x000fffffffffffff
-		if bits.OnesCount64(exp64) == 0 {
+		if exp64 == 0 {
 			// "Produce zero if value is zero of flush-to-zero is selected"
-			if bits.OnesCount64(frac64) == 0 || fpscr.FZ() {
+			if frac64 == 0 || fpscr.FZ() {
 				typ = FPType_Zero
 				value = 0.0
-				if bits.OnesCount64(frac64) != 0 {
+				if frac64 != 0 {
 					// "denormalised input flushed to zero"
 					fpu.FPProcessException(FPExc_InputDenorm, fpscr)
 				}
@@ -153,8 +149,8 @@ func (fpu *FPU) FPUnpack(fpval uint64, N int, fpscr FPSCR) (FPType, bool, float6
 				value = math.Pow(2.0, -1022) * (float64(frac64) * math.Pow(2.0, -52))
 				typ = FPType_Nonzero
 			}
-		} else if bits.OnesCount64(exp64) == E {
-			if bits.OnesCount64(frac64) == 0 {
+		} else if exp64 == uint64((1<<E)-1) {
+			if frac64 == 0 {
 				typ = FPType_Infinity
 				value = math.Pow(2, 1000000)
 			} else {
