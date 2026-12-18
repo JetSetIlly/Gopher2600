@@ -18,6 +18,7 @@
 package arm
 
 import (
+	"encoding/binary"
 	"fmt"
 
 	"github.com/jetsetilly/gopher2600/hardware/memory/cartridge/arm/fpu"
@@ -1112,13 +1113,20 @@ func (arm *ARM) decodeThumb2FPURegisterLoadStore(opcode uint16) decodeFunction {
 
 			if sz {
 				// 64bit floats (T1 encoding)
-				if regs == 0 || regs%2 != 0 || regs+d > 32 {
+				dregs := regs >> 1
+				if dregs == 0 || dregs > 16 || dregs+d > 32 {
 					panic("invalid register count for double VSTM")
 				}
 
-				for i := uint16(0); i < regs; i += 2 {
-					arm.write32bit(addr, arm.state.fpu.Registers[d+i], true)
-					arm.write32bit(addr+4, arm.state.fpu.Registers[d+i+1], true)
+				for i := range dregs {
+					s := (d + i) * 2
+					if arm.byteOrder == binary.LittleEndian {
+						arm.write32bit(addr, arm.state.fpu.Registers[s], true)
+						arm.write32bit(addr+4, arm.state.fpu.Registers[s+1], true)
+					} else {
+						arm.write32bit(addr+4, arm.state.fpu.Registers[s+1], true)
+						arm.write32bit(addr, arm.state.fpu.Registers[s], true)
+					}
 					addr += 8
 				}
 			} else {
@@ -1243,13 +1251,20 @@ func (arm *ARM) decodeThumb2FPURegisterLoadStore(opcode uint16) decodeFunction {
 
 			if sz {
 				// 64bit floats (T1 encoding)
-				if regs == 0 || regs%2 != 0 || regs+d > 32 {
+				dregs := regs >> 1
+				if dregs == 0 || dregs > 16 || dregs+d > 32 {
 					panic("invalid register count for double VPUSH")
 				}
 
-				for i := uint16(0); i < regs; i += 2 {
-					arm.write32bit(addr, arm.state.fpu.Registers[d+i], true)
-					arm.write32bit(addr+4, arm.state.fpu.Registers[d+i+1], true)
+				for i := range dregs {
+					s := (d + i) * 2
+					if arm.byteOrder == binary.LittleEndian {
+						arm.write32bit(addr, arm.state.fpu.Registers[s], true)
+						arm.write32bit(addr+4, arm.state.fpu.Registers[s+1], true)
+					} else {
+						arm.write32bit(addr, arm.state.fpu.Registers[s+1], true)
+						arm.write32bit(addr+4, arm.state.fpu.Registers[s], true)
+					}
 					addr += 8
 				}
 			} else {
@@ -1391,20 +1406,28 @@ func (arm *ARM) decodeThumb2FPURegisterLoadStore(opcode uint16) decodeFunction {
 
 			if sz {
 				// 64bit floats (T1 encoding)
-				if regs == 0 || regs%2 != 0 || regs+d > 32 {
+				dregs := regs >> 1
+				if dregs == 0 || dregs > 16 || dregs+d > 32 {
 					panic("invalid register count for double VLDM")
 				}
 
-				for i := uint16(0); i < regs; i += 2 {
-					lo := arm.read32bit(addr, true)
-					hi := arm.read32bit(addr+4, true)
+				for i := range dregs {
+					s := (d + i) * 2
 
-					arm.state.fpu.Registers[d+i] = lo
-					arm.state.fpu.Registers[d+i+1] = hi
+					var lo, hi uint32
 
+					if arm.byteOrder == binary.LittleEndian {
+						lo = arm.read32bit(addr, true)
+						hi = arm.read32bit(addr+4, true)
+					} else {
+						hi = arm.read32bit(addr, true)
+						lo = arm.read32bit(addr+4, true)
+					}
 					addr += 8
-				}
 
+					arm.state.fpu.Registers[s] = lo
+					arm.state.fpu.Registers[s+1] = hi
+				}
 			} else {
 				// 32bit floats (T2 encoding)
 				if regs == 0 || regs+d > 32 {
@@ -1473,17 +1496,29 @@ func (arm *ARM) decodeThumb2FPURegisterLoadStore(opcode uint16) decodeFunction {
 
 			if sz {
 				// 64bit floats (T1 encoding)
-				if regs == 0 || regs%2 != 0 || regs+d > 32 {
+				dregs := regs >> 1
+				if dregs == 0 || dregs > 16 || dregs+d > 32 {
 					panic("invalid register count for double VPOP")
 				}
 
-				for i := uint16(0); i < regs; i += 2 {
-					lo := arm.read32bit(addr, true)
-					hi := arm.read32bit(addr+4, true)
+				for i := range dregs {
+					s := (d + i) * 2
+
+					var lo, hi uint32
+
+					if arm.byteOrder == binary.LittleEndian {
+						lo = arm.read32bit(addr, true)
+						hi = arm.read32bit(addr+4, true)
+					} else {
+						hi = arm.read32bit(addr, true)
+						lo = arm.read32bit(addr+4, true)
+					}
 					addr += 8
-					arm.state.fpu.Registers[d+i] = lo
-					arm.state.fpu.Registers[d+i+1] = hi
+
+					arm.state.fpu.Registers[s] = lo
+					arm.state.fpu.Registers[s+1] = hi
 				}
+
 			} else {
 				// 32bit floats (T2 encoding)
 				if regs == 0 || regs+d > 32 {
