@@ -15,30 +15,57 @@
 
 package fpu
 
-type FPException int
+import "fmt"
+
+type FPException string
 
 const (
-	FPExc_InvalidOp FPException = iota
-	FPExc_DivideByZero
-	FPExc_Overflow
-	FPExc_Underflow
-	FPExc_Inexact
-	FPExc_ReservedBit5
-	FPExc_ReservedBit6
-	FPExc_InputDenorm
+	FPExc_InvalidOp    FPException = "FPExc_InvalidOp"
+	FPExc_DivideByZero FPException = "FPExc_DivideByZero"
+	FPExc_Overflow     FPException = "FPExc_Overflow"
+	FPExc_Underflow    FPException = "FPExc_Underflow"
+	FPExc_Inexact      FPException = "FPExc_Inexact"
+	FPExc_ReservedBit5 FPException = "FPExc_ReservedBit5"
+	FPExc_ReservedBit6 FPException = "FPExc_ReservedBit6"
+	FPExc_InputDenorm  FPException = "FPExc_InputDenorm"
 )
 
 func (fpu *FPU) FPProcessException(exception FPException, fpscr FPSCR) {
 	// page A2-49 of "ARMv7-M"
 
-	const enableBitOffset = 8
+	var (
+		enable int
+		cumul  int
+	)
 
-	if exception <= FPExc_Inexact {
-		if fpscr.value>>uint32(int(exception)+enableBitOffset)&0x01 == 0x01 {
-			fpu.Status.value |= (0x01 << exception)
-		}
+	switch exception {
+	case FPExc_InvalidOp:
+		enable = 8
+		cumul = 0
+	case FPExc_DivideByZero:
+		enable = 9
+		cumul = 1
+	case FPExc_Overflow:
+		enable = 10
+		cumul = 2
+	case FPExc_Underflow:
+		enable = 11
+		cumul = 3
+	case FPExc_Inexact:
+		enable = 12
+		cumul = 4
+	case FPExc_InputDenorm:
+		enable = 15
+		cumul = 7
+	}
+
+	// the ARMv7-M does not allow the enable bits to be set directly so FPProcessException should
+	// never result in a panic. but the code path is included in case things change in the future
+
+	if (fpscr.value>>enable)&0x01 == 0x01 {
+		panic(fmt.Sprintf("floating point exception: %s", exception))
 	} else {
-		fpu.Status.value |= (0x01 << exception)
+		fpscr.value |= (0x01 << cumul)
 	}
 }
 
@@ -59,9 +86,7 @@ func (fpu *FPU) FPProcessNaN(typ FPType, N int, op uint64, fpscr FPSCR) uint64 {
 	result := op
 
 	if typ == FPType_SNaN {
-		// only raise InvalidOp and convert if this is a new SNaN and not already QNaN
 		if (op & (1 << (topfrac - 1))) == 0 {
-			// convert to QNaN by setting top bit
 			result = result | (uint64(1) << topfrac)
 			fpu.FPProcessException(FPExc_InvalidOp, fpscr)
 		}

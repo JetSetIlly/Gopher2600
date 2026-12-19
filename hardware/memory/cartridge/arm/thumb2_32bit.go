@@ -129,6 +129,8 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					if imm5 > 0 {
 						m := uint32(0x01) << (imm5 - 1)
 						carry = arm.state.registers[Rm]&m != 0
+					} else {
+						carry = arm.state.status.carry
 					}
 
 					// perform shift
@@ -487,6 +489,8 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						if imm5 > 0 {
 							m := uint32(0x01) << (imm5 - 1)
 							carry = arm.state.registers[Rm]&m != 0
+						} else {
+							carry = arm.state.status.carry
 						}
 						result = arm.state.registers[Rn] | (arm.state.registers[Rm] >> imm5)
 					case 0b10:
@@ -561,6 +565,8 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						if imm5 > 0 {
 							m := uint32(0x01) << (imm5 - 1)
 							carry = arm.state.registers[Rm]&m != 0
+						} else {
+							carry = arm.state.status.carry
 						}
 						shifted = (arm.state.registers[Rm] >> imm5)
 					case 0b10:
@@ -633,6 +639,8 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						if imm5 > 0 {
 							m := uint32(0x01) << (imm5 - 1)
 							carry = arm.state.registers[Rm]&m != 0
+						} else {
+							carry = arm.state.status.carry
 						}
 						shifted = (arm.state.registers[Rm] >> imm5)
 					case 0b10:
@@ -725,6 +733,8 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					if imm5 > 0 {
 						m := uint32(0x01) << (imm5 - 1)
 						carry = arm.state.registers[Rm]&m != 0
+					} else {
+						carry = arm.state.status.carry
 					}
 					result = arm.state.registers[Rn] ^ (arm.state.registers[Rm] >> imm5)
 				case 0b10:
@@ -2737,6 +2747,8 @@ func (arm *ARM) decode32bitThumb2DataProcessing(opcode uint16) decodeFunction {
 					}
 
 					base := AlignTo32bits(arm.state.registers[rPC])
+
+					// T2 encoding is always a subtraction
 					arm.state.registers[Rd] = base - imm32
 
 					return nil

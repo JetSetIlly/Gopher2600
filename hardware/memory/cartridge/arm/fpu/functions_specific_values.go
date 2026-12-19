@@ -46,7 +46,7 @@ func (fpu *FPU) FPZero(sign bool, N int) uint64 {
 	case 32:
 		return 0x80000000
 	case 64:
-		return 0x800000000000000
+		return 0x8000000000000000
 	}
 
 	panic("unsupported number of bits in FPZero()")

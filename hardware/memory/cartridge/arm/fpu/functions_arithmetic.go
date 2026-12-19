@@ -15,8 +15,6 @@
 
 package fpu
 
-import "math"
-
 func (fpu *FPU) FPDiv(op1 uint64, op2 uint64, N int, fpscrControlled bool) uint64 {
 	// page A2-55 of "ARMv7-M"
 
@@ -263,7 +261,11 @@ func (fpu *FPU) FPMulAdd(addend uint64, op1 uint64, op2 uint64, N int, fpscrCont
 		zeroA := typA == FPType_Zero
 
 		// "Determine sign and type product will have if it does not cause an Invalid Operation"
-		signP := sign1 == sign2
+
+		// the pseudo-code expresses the signP assignment as:
+		// 	signP = if sign1 == sign2 then ‘0’ else ‘1’;
+		signP := (sign1 || sign2) && !(sign1 && sign2)
+
 		infP := inf1 || inf2
 		zeroP := zero1 || zero2
 
@@ -287,11 +289,10 @@ func (fpu *FPU) FPMulAdd(addend uint64, op1 uint64, op2 uint64, N int, fpscrCont
 		} else {
 			// otherwise calculate numerical result and round it
 
-			// using Go's implementation of fused multiply/add
-			//
-			// note that there may be an issue with rounding when working with N of 64 but this
-			// hasn't been fully investigated yet
-			resultValue := math.FMA(value1, value2, valueA)
+			// this isn't a good solution for a fused multiply-add and will likely have accuracy
+			// issues in some cases. it's better than using the math.FMA() function however which
+			// performs its own rounding before we round again below with FPRound()
+			resultValue := valueA + (value1 * value2)
 
 			if resultValue == 0.0 {
 				resultSign := fpscr.RMode() == FPRoundNegInf

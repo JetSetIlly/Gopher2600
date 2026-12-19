@@ -258,7 +258,7 @@ func (arm *ARM) decodeThumb2FPUDataProcessing(opcode uint16) decodeFunction {
 								panic("single precision VCVT (to floating point, unsigned)")
 							} else {
 								if sx {
-									r := arm.state.fpu.FixedToFP(uint64(arm.state.fpu.Registers[d]), 32, int(fracBits), U, false, true)
+									r := arm.state.fpu.FixedToFP(uint64(arm.state.fpu.Registers[d]), 32, int(fracBits), U, true, true)
 									arm.state.fpu.Registers[d] = uint32(r)
 								} else {
 									panic("single precision VCVT (to floating point, signed)")
@@ -1198,11 +1198,11 @@ func (arm *ARM) decodeThumb2FPURegisterLoadStore(opcode uint16) decodeFunction {
 			if sz {
 				// 64bit floats (T1 encoding)
 				if arm.byteOrder == binary.LittleEndian {
-					arm.write32bit(addr, arm.state.fpu.Registers[d], true)
-					arm.write32bit(addr+4, arm.state.fpu.Registers[d+1], true)
+					arm.write32bit(addr, arm.state.fpu.Registers[d*2], true)
+					arm.write32bit(addr+4, arm.state.fpu.Registers[(d*2)+1], true)
 				} else {
-					arm.write32bit(addr, arm.state.fpu.Registers[d+1], true)
-					arm.write32bit(addr+4, arm.state.fpu.Registers[d], true)
+					arm.write32bit(addr, arm.state.fpu.Registers[(d*2)+1], true)
+					arm.write32bit(addr+4, arm.state.fpu.Registers[d*2], true)
 				}
 			} else {
 				// 32bit floats (T1 encoding)
@@ -1309,7 +1309,6 @@ func (arm *ARM) decodeThumb2FPURegisterLoadStore(opcode uint16) decodeFunction {
 		}
 
 		return func() *DisasmEntry {
-
 			addr := arm.state.registers[Rn]
 			if Rn == rPC {
 				addr = AlignTo32bits(addr - 2)
@@ -1347,11 +1346,11 @@ func (arm *ARM) decodeThumb2FPURegisterLoadStore(opcode uint16) decodeFunction {
 				word1 := arm.read32bit(addr, true)
 				word2 := arm.read32bit(addr+4, true)
 				if arm.byteOrder == binary.LittleEndian {
-					arm.state.fpu.Registers[d] = word1
-					arm.state.fpu.Registers[d+1] = word2
+					arm.state.fpu.Registers[d*2] = word1
+					arm.state.fpu.Registers[(d*2)+1] = word2
 				} else {
-					arm.state.fpu.Registers[d+1] = word1
-					arm.state.fpu.Registers[d] = word2
+					arm.state.fpu.Registers[(d*2)+1] = word1
+					arm.state.fpu.Registers[d*2] = word2
 				}
 			} else {
 				// 32bit floats (T2 encoding)
@@ -1362,7 +1361,7 @@ func (arm *ARM) decodeThumb2FPURegisterLoadStore(opcode uint16) decodeFunction {
 		}
 	}
 
-	if maskedOp == 0b10011 || (maskedOp == 0b01011 && Rn != 0b1101) {
+	if maskedOp == 0b01001 || maskedOp == 0b10011 || (maskedOp == 0b01011 && Rn != 0b1101) {
 		// "A7.7.235 VLDM" of "ARMv7-M"
 		P := arm.state.instruction32bitOpcodeHi&0x0100 == 0x0100
 		U := arm.state.instruction32bitOpcodeHi&0x0080 == 0x0080
