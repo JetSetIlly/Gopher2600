@@ -852,7 +852,7 @@ func (arm *ARM) decodeThumb2FPUDataProcessing(opcode uint16) decodeFunction {
 			if arm.decodeOnly {
 				operand := fmt.Sprintf("%c%d, %c%d, %c%d", regPrefix, d, regPrefix, n, regPrefix, m)
 				if op {
-					if opc1 == 0b1001 {
+					if opc1&0b1011 == 0b1001 {
 						return &DisasmEntry{
 							Is32bit:  true,
 							Operator: "VFNMA",
@@ -866,7 +866,7 @@ func (arm *ARM) decodeThumb2FPUDataProcessing(opcode uint16) decodeFunction {
 						}
 					}
 				} else {
-					if opc1 == 0b1001 {
+					if opc1&0b1011 == 0b1001 {
 						return &DisasmEntry{
 							Is32bit:  true,
 							Operator: "VFNMS",
@@ -892,7 +892,7 @@ func (arm *ARM) decodeThumb2FPUDataProcessing(opcode uint16) decodeFunction {
 
 				// differentiate VFMA & VFMS from VFNMA & VFNMS
 				w := uint64(arm.state.fpu.Registers[d])
-				if opc1 == 0b1001 {
+				if opc1&0b1011 == 0b1001 {
 					w = arm.state.fpu.FPNeg(w, bits)
 				}
 
