@@ -666,11 +666,11 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 							}
 						}
 					default:
-						panic("impossible shift for MVN instruction")
+						panic("impossible shift for ORN instruction")
 					}
 
 					// Rn NORed with shifted result
-					result := arm.state.registers[Rn] ^ shifted
+					result := arm.state.registers[Rn] | ^shifted
 					arm.state.registers[Rd] = result
 
 					// change status register
