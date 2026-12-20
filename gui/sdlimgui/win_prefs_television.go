@@ -54,15 +54,21 @@ func (win *winPrefs) drawColour() {
 
 	// select which adjustments settings to use
 	switch win.img.cache.TV.GetFrameInfo().Spec.ID {
-	case specification.SpecNTSC.ID:
+	case specification.SpecNTSC.ID, specification.SpecPAL_M.ID:
 		adjust = &specification.ColourGen.AdjustNTSC
 		drawHue = true
-	case specification.SpecPAL.ID:
+	case specification.SpecPAL.ID, specification.SpecPAL60.ID:
 		adjust = &specification.ColourGen.AdjustPAL
 		drawHue = true
 	case specification.SpecSECAM.ID:
 		adjust = &specification.ColourGen.AdjustSECAM
 		drawHue = false
+	}
+
+	// a nil pointer means we don't currently support the television specification
+	if adjust == nil {
+		imgui.Textf(lit("Television settings not supported for %s"), win.img.cache.TV.GetFrameInfo().Spec.ID)
+		return
 	}
 
 	imgui.Spacing()
