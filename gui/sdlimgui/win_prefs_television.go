@@ -67,7 +67,7 @@ func (win *winPrefs) drawColour() {
 
 	// a nil pointer means we don't currently support the television specification
 	if adjust == nil {
-		imgui.Textf(lit("Television settings not supported for %s"), win.img.cache.TV.GetFrameInfo().Spec.ID)
+		imgui.Textf("Television settings not supported for %s", win.img.cache.TV.GetFrameInfo().Spec.ID)
 		return
 	}
 
