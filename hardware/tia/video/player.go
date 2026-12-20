@@ -332,47 +332,7 @@ func (ps *PlayerSprite) tick() bool {
 		// rules discovered through observation (games that do bad things
 		// to HMOVE)
 		if !ps.futureReset.IsActive() || ps.futureReset.JustStarted() {
-			// startDrawingEvent is delayed by 5 ticks. from TIA_HW_Notes.txt:
-			//
-			// "Each START decode is delayed by 4 CLK in decoding, plus a
-			// further 1 CLK to latch the graphics scan counter..."
-			//
-			// the "further 1 CLK" is actually a further 2 CLKs in the case of
-			// 2x and 4x size sprites. we'll handle the additional latching in
-			// the scan counter
-			//
-			// note that the additional latching has an impact of what we
-			// report as being the reset pixel.
-
-			// "... The START decodes are ANDed with flags from the NUSIZ register
-			// before being latched, to determine whether to draw that copy."
-			switch ps.position {
-			case 3:
-				if ps.SizeAndCopies == 0x01 || ps.SizeAndCopies == 0x03 {
-					ps.futureStart.Schedule(4, 1)
-				}
-			case 7:
-				if ps.SizeAndCopies == 0x03 || ps.SizeAndCopies == 0x02 || ps.SizeAndCopies == 0x06 {
-					cpy := 1
-					if ps.SizeAndCopies == 0x03 {
-						cpy = 2
-					}
-					ps.futureStart.Schedule(4, uint8(cpy))
-				}
-			case 15:
-				if ps.SizeAndCopies == 0x04 || ps.SizeAndCopies == 0x06 {
-					cpy := 1
-					if ps.SizeAndCopies == 0x06 {
-						cpy = 2
-					}
-					ps.futureStart.Schedule(4, uint8(cpy))
-				}
-			case 39:
-				ps.futureStart.Schedule(4, 0)
-
-			case 40:
-				ps.position = polycounter.ResetValue
-			}
+			ps.processStart(false)
 		}
 	}
 
@@ -382,6 +342,55 @@ func (ps *PlayerSprite) tick() bool {
 	ps.futureStart.Tick(ps._futureStartDrawingEvent)
 
 	return true
+}
+
+func (ps *PlayerSprite) processStart(racing bool) {
+	delay := 4
+	if racing {
+		delay = 3
+	}
+
+	// startDrawingEvent is delayed by 5 ticks. from TIA_HW_Notes.txt:
+	//
+	// "Each START decode is delayed by 4 CLK in decoding, plus a
+	// further 1 CLK to latch the graphics scan counter..."
+	//
+	// the "further 1 CLK" is actually a further 2 CLKs in the case of
+	// 2x and 4x size sprites. we'll handle the additional latching in
+	// the scan counter
+	//
+	// note that the additional latching has an impact of what we
+	// report as being the reset pixel.
+
+	// "... The START decodes are ANDed with flags from the NUSIZ register
+	// before being latched, to determine whether to draw that copy."
+	switch ps.position {
+	case 3:
+		if ps.SizeAndCopies == 0x01 || ps.SizeAndCopies == 0x03 {
+			ps.futureStart.Schedule(delay, 1)
+		}
+	case 7:
+		if ps.SizeAndCopies == 0x03 || ps.SizeAndCopies == 0x02 || ps.SizeAndCopies == 0x06 {
+			if ps.SizeAndCopies == 0x03 {
+				ps.futureStart.Schedule(delay, 2)
+			} else {
+				ps.futureStart.Schedule(delay, 1)
+			}
+		}
+	case 15:
+		if ps.SizeAndCopies == 0x04 || ps.SizeAndCopies == 0x06 {
+			if ps.SizeAndCopies == 0x06 {
+				ps.futureStart.Schedule(delay, 2)
+			} else {
+				ps.futureStart.Schedule(delay, 1)
+			}
+		}
+	case 39:
+		ps.futureStart.Schedule(delay, 0)
+
+	case 40:
+		ps.position = polycounter.Polycounter(polycounter.ResetValue - 4 + delay)
+	}
 }
 
 func (ps *PlayerSprite) _futureStartDrawingEvent(v uint8) {
@@ -647,9 +656,29 @@ func (ps *PlayerSprite) setReflection(value bool) {
 	ps.Reflected = value
 }
 
-// !!TODO: the setNUSIZ() function needs untangling. I reckon with a bit of
-// reordering we can simplify it quite a bit.
+// !!TODO: the setNUSIZ() function needs untangling. I reckon with a bit of reordering we can
+// simplify it quite a bit.
+//
+// the relationship between a changing NUSIZ and the starting of the scancounter is quite delicate
+// and not fully captured by either setNUSIZ() and processStart(). the relationship between the two
+// functions is not quite right
 func (ps *PlayerSprite) setNUSIZ(value uint8) {
+	// I think there's a race between NUSIZ and the scan counter if setNUSIZ() is called
+	// at the moment of RisingPhi2
+	//
+	// this addresses the problem described in stella issue 1101
+	// https://github.com/stella-emu/stella/issues/1101
+	if ps.pclk == phaseclock.RisingPhi2 {
+		// the additional condition of the new NUSIZ value being 0x03 has been attained through
+		// observation of existing test ROMs, particularly those that stress NUSIZ, and the
+		// new test ROMs github issue. this precise condition is likely incorrect
+		if value == 0x03 && ps.Nusiz != 0x03 {
+			ps.SetNUSIZ(value)
+			ps.processStart(true)
+			return
+		}
+	}
+
 	// from TIA_HW_Notes.txt:
 	//
 	// "The NUSIZ register can be changed at any time in order to alter
