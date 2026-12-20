@@ -476,14 +476,14 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					}
 
 					var carry bool
-					var result uint32
+					var shifted uint32
 
 					switch typ {
 					case 0b00:
 						// with logical left shift
 						m := uint32(0x01) << (31 - imm5)
 						carry = arm.state.registers[Rm]&m != 0
-						result = arm.state.registers[Rn] | (arm.state.registers[Rm] << imm5)
+						shifted = arm.state.registers[Rm] << imm5
 					case 0b01:
 						// with logical right shift
 						if imm5 > 0 {
@@ -492,7 +492,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						} else {
 							carry = arm.state.status.carry
 						}
-						result = arm.state.registers[Rn] | (arm.state.registers[Rm] >> imm5)
+						shifted = arm.state.registers[Rm] >> imm5
 					case 0b10:
 						// with arithmetic right shift
 
@@ -506,24 +506,20 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						carry = arm.state.registers[Rm]&m != 0
 
 						// perform shift (with sign extension)
-						result = uint32(int32(arm.state.registers[Rm]) >> imm5)
+						shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
 					case 0b11:
 						// with RRX or ROR_C
 						if imm5 == 0b00000 {
-							result, carry = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
+							shifted, carry = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
 						} else {
-							if imm5 == 0 {
-								result = arm.state.registers[Rm]
-								carry = arm.state.status.carry
-							} else {
-								result, carry = ROR_C(arm.state.registers[Rm], uint32(imm5))
-							}
+							shifted, carry = ROR_C(arm.state.registers[Rm], uint32(imm5))
 						}
 					default:
 						panic("impossible shift for ORR instruction")
 					}
 
 					// store result
+					result := arm.state.registers[Rn] | shifted
 					arm.state.registers[Rd] = result
 
 					// change status register
@@ -720,14 +716,14 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 				}
 
 				var carry bool
-				var result uint32
+				var shifted uint32
 
 				switch typ {
 				case 0b00:
 					// with logical left shift
 					m := uint32(0x01) << (31 - imm5)
 					carry = arm.state.registers[Rm]&m != 0
-					result = arm.state.registers[Rn] ^ (arm.state.registers[Rm] << imm5)
+					shifted = arm.state.registers[Rm] << imm5
 				case 0b01:
 					// with logical right shift
 					if imm5 > 0 {
@@ -736,7 +732,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					} else {
 						carry = arm.state.status.carry
 					}
-					result = arm.state.registers[Rn] ^ (arm.state.registers[Rm] >> imm5)
+					shifted = arm.state.registers[Rm] >> imm5
 				case 0b10:
 					// with arithmetic right shift
 
@@ -750,23 +746,22 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					carry = arm.state.registers[Rm]&m != 0
 
 					// perform shift (with sign extension)
-					result = uint32(int32(arm.state.registers[Rm]) >> imm5)
+					shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
 				case 0b11:
 					// with RRX or ROR_C
 					if imm5 == 0b00000 {
-						result, carry = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
+						shifted, carry = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
 					} else {
-						if imm5 == 0 {
-							result = arm.state.registers[Rm]
-						} else {
-							result, carry = ROR_C(arm.state.registers[Rm], uint32(imm5))
-						}
+						shifted, carry = ROR_C(arm.state.registers[Rm], uint32(imm5))
 					}
 				default:
 					panic("impossible shift for TEQ/EOR instruction")
 				}
 
-				// perform EOR or do nothing if this is just a TST
+				// perform XOR operation for both TST and EOR
+				result := arm.state.registers[Rn] ^ shifted
+
+				// store result in Rd if this is the EOR instruction
 				if !(Rd == 0b1111 && setFlags) {
 					arm.state.registers[Rd] = result
 				}
