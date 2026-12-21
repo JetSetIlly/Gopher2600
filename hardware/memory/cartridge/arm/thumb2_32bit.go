@@ -124,30 +124,19 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					shifted = arm.state.registers[Rm] << imm5
 				case 0b01:
 					// with logical right shift
-
-					// carry bit
-					if imm5 > 0 {
-						m := uint32(0x01) << (imm5 - 1)
-						carry = arm.state.registers[Rm]&m != 0
-					} else {
-						carry = arm.state.status.carry
-					}
-
-					// perform shift
-					shifted = (arm.state.registers[Rm] >> imm5)
-				case 0b10:
-					// with arithmetic right shift
-
-					// normalise imm5
 					if imm5 == 0 {
 						imm5 = 32
 					}
-
-					// carry bit
+					m := (uint32(0x01) << (imm5 - 1))
+					carry = arm.state.registers[Rm]&m != 0
+					shifted = arm.state.registers[Rm] >> imm5
+				case 0b10:
+					// with arithmetic right shift
+					if imm5 == 0 {
+						imm5 = 32
+					}
 					m := uint32(1) << (imm5 - 1)
 					carry = arm.state.registers[Rm]&m != 0
-
-					// perform shift (with sign extension)
 					shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
 
 				case 0b11:
@@ -212,26 +201,19 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 
 				case 0b01:
 					// with logical right shift
-
-					// carry bit
-					m := uint32(0x01) << (31 - imm5)
-					carry = arm.state.registers[Rm]&m != 0
-
-					// perform shift
-					shifted = arm.state.registers[Rm] >> imm5
-				case 0b10:
-					// with arithmetic right shift
-
-					// normalise imm5
 					if imm5 == 0 {
 						imm5 = 32
 					}
-
-					// carry bit
+					m := (uint32(0x01) << (imm5 - 1))
+					carry = arm.state.registers[Rm]&m != 0
+					shifted = arm.state.registers[Rm] >> imm5
+				case 0b10:
+					// with arithmetic right shift
+					if imm5 == 0 {
+						imm5 = 32
+					}
 					m := uint32(1) << (imm5 - 1)
 					carry = arm.state.registers[Rm]&m != 0
-
-					// perform shift (with sign extension)
 					shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
 				case 0b11:
 					// with RRX or ROR_C
@@ -345,15 +327,11 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						}
 
 						// isolate carry bit information
-						var carry bool
-						if imm5 > 0 {
-							if imm5 < 32 {
-								m := uint32(0x01) << (imm5 - 1)
-								carry = arm.state.registers[Rm]&m != 0
-							} else {
-								carry = arm.state.registers[Rm]&0x80000000 != 0
-							}
+						if imm5 == 0 {
+							imm5 = 32
 						}
+						m := (uint32(0x01) << (imm5 - 1))
+						carry := arm.state.registers[Rm]&m != 0
 
 						// perform shift
 						arm.state.registers[Rd] = arm.state.registers[Rm] >> imm5
@@ -486,26 +464,19 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						shifted = arm.state.registers[Rm] << imm5
 					case 0b01:
 						// with logical right shift
-						if imm5 > 0 {
-							m := uint32(0x01) << (imm5 - 1)
-							carry = arm.state.registers[Rm]&m != 0
-						} else {
-							carry = arm.state.status.carry
-						}
-						shifted = arm.state.registers[Rm] >> imm5
-					case 0b10:
-						// with arithmetic right shift
-
-						// normalise imm5
 						if imm5 == 0 {
 							imm5 = 32
 						}
-
-						// carry bit
+						m := (uint32(0x01) << (imm5 - 1))
+						carry = arm.state.registers[Rm]&m != 0
+						shifted = arm.state.registers[Rm] >> imm5
+					case 0b10:
+						// with arithmetic right shift
+						if imm5 == 0 {
+							imm5 = 32
+						}
 						m := uint32(1) << (imm5 - 1)
 						carry = arm.state.registers[Rm]&m != 0
-
-						// perform shift (with sign extension)
 						shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
 					case 0b11:
 						// with RRX or ROR_C
@@ -558,26 +529,19 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						shifted = (arm.state.registers[Rm] << imm5)
 					case 0b01:
 						// with logical right shift
-						if imm5 > 0 {
-							m := uint32(0x01) << (imm5 - 1)
-							carry = arm.state.registers[Rm]&m != 0
-						} else {
-							carry = arm.state.status.carry
-						}
-						shifted = (arm.state.registers[Rm] >> imm5)
-					case 0b10:
-						// with arithmetic right shift
-
-						// normalise imm5
 						if imm5 == 0 {
 							imm5 = 32
 						}
-
-						// carry bit
+						m := (uint32(0x01) << (imm5 - 1))
+						carry = arm.state.registers[Rm]&m != 0
+						shifted = arm.state.registers[Rm] >> imm5
+					case 0b10:
+						// with arithmetic right shift
+						if imm5 == 0 {
+							imm5 = 32
+						}
 						m := uint32(1) << (imm5 - 1)
 						carry = arm.state.registers[Rm]&m != 0
-
-						// perform shift (with sign extension)
 						shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
 					case 0b11:
 						// with RRX or ROR_C
@@ -632,26 +596,19 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						shifted = (arm.state.registers[Rm] << imm5)
 					case 0b01:
 						// with logical right shift
-						if imm5 > 0 {
-							m := uint32(0x01) << (imm5 - 1)
-							carry = arm.state.registers[Rm]&m != 0
-						} else {
-							carry = arm.state.status.carry
-						}
-						shifted = (arm.state.registers[Rm] >> imm5)
-					case 0b10:
-						// with arithmetic right shift
-
-						// normalise imm5
 						if imm5 == 0 {
 							imm5 = 32
 						}
-
-						// carry bit
+						m := (uint32(0x01) << (imm5 - 1))
+						carry = arm.state.registers[Rm]&m != 0
+						shifted = arm.state.registers[Rm] >> imm5
+					case 0b10:
+						// with arithmetic right shift
+						if imm5 == 0 {
+							imm5 = 32
+						}
 						m := uint32(1) << (imm5 - 1)
 						carry = arm.state.registers[Rm]&m != 0
-
-						// perform shift (with sign extension)
 						shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
 					case 0b11:
 						// with RRX or ROR_C
@@ -726,26 +683,19 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					shifted = arm.state.registers[Rm] << imm5
 				case 0b01:
 					// with logical right shift
-					if imm5 > 0 {
-						m := uint32(0x01) << (imm5 - 1)
-						carry = arm.state.registers[Rm]&m != 0
-					} else {
-						carry = arm.state.status.carry
-					}
-					shifted = arm.state.registers[Rm] >> imm5
-				case 0b10:
-					// with arithmetic right shift
-
-					// normalise imm5
 					if imm5 == 0 {
 						imm5 = 32
 					}
-
-					// carry bit
+					m := (uint32(0x01) << (imm5 - 1))
+					carry = arm.state.registers[Rm]&m != 0
+					shifted = arm.state.registers[Rm] >> imm5
+				case 0b10:
+					// with arithmetic right shift
+					if imm5 == 0 {
+						imm5 = 32
+					}
 					m := uint32(1) << (imm5 - 1)
 					carry = arm.state.registers[Rm]&m != 0
-
-					// perform shift (with sign extension)
 					shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
 				case 0b11:
 					// with RRX or ROR_C
@@ -798,10 +748,12 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						shifted = arm.state.registers[Rm] << imm5
 					case 0b01:
 						// with logical right shift
+						if imm5 == 0 {
+							imm5 = 32
+						}
 						shifted = arm.state.registers[Rm] >> imm5
 					case 0b10:
 						// with arithmetic right shift
-						// (no need to worry about carry just yet)
 						if imm5 == 0 {
 							imm5 = 32
 						}
@@ -849,10 +801,12 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						shifted = arm.state.registers[Rm] << imm5
 					case 0b01:
 						// with logical right shift
+						if imm5 == 0 {
+							imm5 = 32
+						}
 						shifted = arm.state.registers[Rm] >> imm5
 					case 0b10:
 						// with arithmetic right shift
-						// (no need to worry about carry just yet)
 						if imm5 == 0 {
 							imm5 = 32
 						}
@@ -908,10 +862,12 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					shifted = arm.state.registers[Rm] << imm5
 				case 0b01:
 					// with logical right shift
+					if imm5 == 0 {
+						imm5 = 32
+					}
 					shifted = arm.state.registers[Rm] >> imm5
 				case 0b10:
 					// with arithmetic right shift
-					// (no need to worry about carry just yet)
 					if imm5 == 0 {
 						imm5 = 32
 					}
@@ -977,10 +933,12 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					shifted = arm.state.registers[Rm] << imm5
 				case 0b01:
 					// with logical right shift
+					if imm5 == 0 {
+						imm5 = 32
+					}
 					shifted = arm.state.registers[Rm] >> imm5
 				case 0b10:
 					// with arithmetic right shift
-					// (no need to worry about carry just yet)
 					if imm5 == 0 {
 						imm5 = 32
 					}
@@ -1036,6 +994,9 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						shifted = arm.state.registers[Rm] << imm5
 					case 0b01:
 						// with logical right shift
+						if imm5 == 0 {
+							imm5 = 32
+						}
 						shifted = arm.state.registers[Rm] >> imm5
 					case 0b10:
 						// with arithmetic right shift
@@ -1091,10 +1052,12 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						shifted = arm.state.registers[Rm] << imm5
 					case 0b01:
 						// with logical right shift
+						if imm5 == 0 {
+							imm5 = 32
+						}
 						shifted = arm.state.registers[Rm] >> imm5
 					case 0b10:
 						// with arithmetic right shift
-						// (no need to worry about carry just yet)
 						if imm5 == 0 {
 							imm5 = 32
 						}
@@ -1150,6 +1113,9 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					shifted = arm.state.registers[Rm] << imm5
 				case 0b01:
 					// with logical right shift
+					if imm5 == 0 {
+						imm5 = 32
+					}
 					shifted = arm.state.registers[Rm] >> imm5
 				case 0b10:
 					// with arithmetic right shift
@@ -1251,16 +1217,25 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						}
 					}
 
-					// whether to set carry bit
 					shift := arm.state.registers[Rm] & 0x00ff
+
+					// note that there is no correction of zero to 32 for this instruction. the
+					// pseudo-code for this specific instruction does not involved DecodeImmShift()
+					// which is where the zero correction occurs
+					//
+					// this is differnt to LSR (immediate) and to the implicit LSR operations that
+					// can occur in data processing instructions
+
+					// whether to set carry bit
 					var carry bool
-					if shift > 0 {
-						if shift <= 32 {
-							m := uint32(0x01) << (shift - 1)
-							carry = arm.state.registers[Rn]&m != 0
-						} else {
-							carry = arm.state.registers[Rn]&0x80000000 != 0
-						}
+					if shift > 0 && shift <= 32 {
+						m := uint32(0x01) << (shift - 1)
+						carry = arm.state.registers[Rn]&m != 0
+					} else if shift > 32 {
+						carry = false
+					} else {
+						// this should ever occur but we include it for completeness
+						carry = arm.state.status.carry
 					}
 
 					// perform actual shift
