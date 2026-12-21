@@ -602,7 +602,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					// change status register
 					if setFlags {
 						arm.state.status.isNegative(result)
-						arm.state.status.isZero(shifted)
+						arm.state.status.isZero(result)
 						arm.state.status.setCarry(carry)
 						// overflow unchanged
 					}
@@ -676,7 +676,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					// change status register
 					if setFlags {
 						arm.state.status.isNegative(result)
-						arm.state.status.isZero(shifted)
+						arm.state.status.isZero(result)
 						arm.state.status.setCarry(carry)
 						// overflow unchanged
 					}
