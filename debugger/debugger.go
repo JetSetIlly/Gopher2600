@@ -23,6 +23,7 @@ import (
 	"os/signal"
 	"runtime"
 	"runtime/pprof"
+	"strings"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -681,25 +682,16 @@ func (dbg *Debugger) StartInDebugMode(filename string) error {
 	// set running flag as early as possible
 	dbg.running = true
 
-	var err error
-	var cartload cartridgeloader.Loader
-
-	if filename == "" {
-		cartload = cartridgeloader.Loader{}
-	} else {
-		cartload, err = cartridgeloader.NewLoaderFromFilename(filename, dbg.opts.Mapping, dbg.opts.Bank,
-			dbg.Properties, dbg.vcs.TV)
-		if err != nil {
-			return fmt.Errorf("debugger: %w", err)
-		}
-	}
-
-	// cartload is should be passed to attachCartridge() almost immediately. the
-	// closure of cartload will then be handled for us
-	err = dbg.attachCartridge(cartload)
-	if err != nil {
-		return fmt.Errorf("debugger: %w", err)
-	}
+	// if strings.TrimSpace(filename) == "" {
+	// 	cartload = cartridgeloader.Loader{}
+	// } else {
+	// 	cartload, err = cartridgeloader.NewLoaderFromFilename(filename, dbg.opts.Mapping, dbg.opts.Bank,
+	// 		dbg.Properties, dbg.vcs.TV)
+	// 	if err != nil {
+	// 		return fmt.Errorf("debugger: %w", err)
+	// 	}
+	// }
+	err := dbg.insertCartridge(filename)
 
 	err = dbg.setMode(govern.ModeDebugger)
 	if err != nil {
@@ -1453,21 +1445,28 @@ func (dbg *Debugger) reloadCartridge() error {
 }
 
 func (dbg *Debugger) insertCartridge(filename string) error {
-	if filename == "" {
+	if strings.TrimSpace(filename) == "" && dbg.cartload != nil {
 		filename = dbg.cartload.Filename
 	}
 
-	cartload, err := cartridgeloader.NewLoaderFromFilename(filename, dbg.opts.Mapping, dbg.opts.Bank,
-		dbg.Properties, dbg.vcs.TV)
-	if err != nil {
-		return fmt.Errorf("debugger: %w", err)
+	var cartload cartridgeloader.Loader
+	var err error
+
+	if strings.TrimSpace(filename) == "" {
+		cartload = cartridgeloader.Loader{}
+	} else {
+		cartload, err = cartridgeloader.NewLoaderFromFilename(filename, dbg.opts.Mapping, dbg.opts.Bank,
+			dbg.Properties, dbg.vcs.TV)
+		if err != nil {
+			return err
+		}
 	}
 
 	// cartload is should be passed to attachCartridge() almost immediately. the
 	// closure of cartload will then be handled for us
 	err = dbg.attachCartridge(cartload)
 	if err != nil {
-		return fmt.Errorf("debugger: %w", err)
+		return err
 	}
 
 	return nil
