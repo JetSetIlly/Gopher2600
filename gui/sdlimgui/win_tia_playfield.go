@@ -90,7 +90,7 @@ func (win *winTIA) drawPlayfield() {
 		win.img.dbg.PushFunction(func() {
 			pf := win.img.dbg.VCS().TIA.Video.Playfield
 			ctrlpf := pf.Ctrlpf & ^video.CTRLPFScoremodeMask
-			if ref {
+			if sm {
 				ctrlpf |= video.CTRLPFScoremodeMask
 			}
 			pf.SetCTRLPF(ctrlpf, true)
@@ -103,7 +103,7 @@ func (win *winTIA) drawPlayfield() {
 		win.img.dbg.PushFunction(func() {
 			pf := win.img.dbg.VCS().TIA.Video.Playfield
 			ctrlpf := pf.Ctrlpf & ^video.CTRLPFPriorityMask
-			if ref {
+			if pri {
 				ctrlpf |= video.CTRLPFPriorityMask
 			}
 			pf.SetCTRLPF(ctrlpf, true)
