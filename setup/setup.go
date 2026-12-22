@@ -64,11 +64,11 @@ func initDBSession(db *database.Session) error {
 	return nil
 }
 
-// AttachCartridge to the VCS and apply setup information from the setupDB.
-// This function should be preferred to the hardware.VCS.AttachCartridge()
+// InsertCartridge to the VCS and apply setup information from the setupDB.
+// This function should be preferred to the hardware.VCS.InsertCartridge()
 // function in almost all cases.
-func AttachCartridge(vcs *hardware.VCS, cartload cartridgeloader.Loader, hook func()) error {
-	err := vcs.AttachCartridge(cartload, hook)
+func InsertCartridge(vcs *hardware.VCS, cartload cartridgeloader.Loader, consoleHook func()) error {
+	err := vcs.InsertCartridge(cartload, consoleHook)
 	if err != nil {
 		// not adding the "setup" prefix for this. the setup package has not
 		// added any value yet and it would just be noise

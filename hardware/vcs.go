@@ -121,11 +121,19 @@ func (vcs *VCS) End() {
 	vcs.RIOT.Ports.End()
 }
 
-// AttachCartridge to this VCS. While this function can be called directly it
+// InsertCartridge to this VCS. While this function can be called directly it
 // is advised that the setup package be used in most circumstances.
 //
-// The emulated VCS is *not* reset after AttachCartridge()
-func (vcs *VCS) AttachCartridge(cartload cartridgeloader.Loader, hook func()) (rerr error) {
+// The emulated VCS is *not* reset after InsertCartridge()
+func (vcs *VCS) InsertCartridge(cartload cartridgeloader.Loader, consoleHook func()) (rerr error) {
+	// reset machine
+	defer func() {
+		err := vcs.Reset()
+		if err != nil {
+			rerr = err
+		}
+	}()
+
 	vcs.Env.Loader = cartload
 
 	if vcs.Env.Loader.Filename == "" {
@@ -136,7 +144,7 @@ func (vcs *VCS) AttachCartridge(cartload cartridgeloader.Loader, hook func()) (r
 			return err
 		}
 
-		// fingerprint new peripherals. this may be superceded by the hook() function
+		// fingerprint new peripherals. this may be superceded by the consoleHook() function
 		err = vcs.FingerprintPeripheral(plugging.PortLeft)
 		if err != nil {
 			return err
@@ -147,14 +155,8 @@ func (vcs *VCS) AttachCartridge(cartload cartridgeloader.Loader, hook func()) (r
 		}
 	}
 
-	if hook != nil {
-		hook()
-	}
-
-	// reset machine
-	err := vcs.Reset()
-	if err != nil {
-		return err
+	if consoleHook != nil {
+		consoleHook()
 	}
 
 	return nil

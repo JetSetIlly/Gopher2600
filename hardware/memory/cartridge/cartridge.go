@@ -211,6 +211,12 @@ func (cart *Cartridge) Attach(loader cartridgeloader.Loader) error {
 	cart.Hash = loader.HashSHA1
 	cart.mapper = newEjected()
 
+	// if loader represents an ejected cartridge (one which cannot be loaded, for
+	// whatver reason) we've done everything we can
+	if loader.IsEjected() {
+		return nil
+	}
+
 	// reset loader stream before we go any further
 	err = loader.Reset()
 	if err != nil {

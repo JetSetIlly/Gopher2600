@@ -118,7 +118,7 @@ func (dsm *Disassembly) Disassemble(cartload cartridgeloader.Loader, background 
 		return fmt.Errorf("disassembly: %w", err)
 	}
 
-	err = vcs.AttachCartridge(cartload, nil)
+	err = vcs.InsertCartridge(cartload, nil)
 	if err != nil {
 		return fmt.Errorf("disassembly: %w", err)
 	}

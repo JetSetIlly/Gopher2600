@@ -18,12 +18,10 @@ package debugger
 import (
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"os/signal"
 	"runtime"
 	"runtime/pprof"
-	"strings"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -33,7 +31,6 @@ import (
 	"github.com/jetsetilly/gopher2600/comparison"
 	"github.com/jetsetilly/gopher2600/coprocessor"
 	coproc_dev "github.com/jetsetilly/gopher2600/coprocessor/developer"
-	coproc_dwarf "github.com/jetsetilly/gopher2600/coprocessor/developer/dwarf"
 	coproc_disasm "github.com/jetsetilly/gopher2600/coprocessor/disassembly"
 	"github.com/jetsetilly/gopher2600/debugger/dbgmem"
 	"github.com/jetsetilly/gopher2600/debugger/govern"
@@ -45,7 +42,6 @@ import (
 	"github.com/jetsetilly/gopher2600/gui"
 	"github.com/jetsetilly/gopher2600/hardware"
 	"github.com/jetsetilly/gopher2600/hardware/cpu/execution"
-	"github.com/jetsetilly/gopher2600/hardware/memory/cartridge"
 	"github.com/jetsetilly/gopher2600/hardware/memory/cartridge/mapper/banking"
 	"github.com/jetsetilly/gopher2600/hardware/memory/cartridge/supercharger"
 	"github.com/jetsetilly/gopher2600/hardware/riot/ports"
@@ -65,7 +61,6 @@ import (
 	"github.com/jetsetilly/gopher2600/reflection/counter"
 	"github.com/jetsetilly/gopher2600/resources/unique"
 	"github.com/jetsetilly/gopher2600/rewind"
-	"github.com/jetsetilly/gopher2600/setup"
 	"github.com/jetsetilly/gopher2600/tracker"
 	"github.com/jetsetilly/gopher2600/userinput"
 	"github.com/jetsetilly/gopher2600/video"
@@ -600,6 +595,18 @@ func (dbg *Debugger) setMode(mode govern.Mode) error {
 	prevMode := dbg.Mode()
 	dbg.mode.Store(mode)
 
+	// set state according to the emulation mode
+	switch dbg.Mode() {
+	case govern.ModeDebugger:
+		if dbg.runUntilHalt {
+			dbg.setState(govern.Running, govern.Normal)
+		} else {
+			dbg.setState(govern.Paused, govern.Normal)
+		}
+	case govern.ModePlay:
+		dbg.setState(govern.Running, govern.Normal)
+	}
+
 	// notify gui of change
 	err := dbg.gui.SetFeature(gui.ReqSetEmulationMode, mode)
 	if err != nil {
@@ -682,17 +689,10 @@ func (dbg *Debugger) StartInDebugMode(filename string) error {
 	// set running flag as early as possible
 	dbg.running = true
 
-	// if strings.TrimSpace(filename) == "" {
-	// 	cartload = cartridgeloader.Loader{}
-	// } else {
-	// 	cartload, err = cartridgeloader.NewLoaderFromFilename(filename, dbg.opts.Mapping, dbg.opts.Bank,
-	// 		dbg.Properties, dbg.vcs.TV)
-	// 	if err != nil {
-	// 		return fmt.Errorf("debugger: %w", err)
-	// 	}
-	// }
-	err := dbg.insertCartridge(filename)
+	// insert cartridge into console
+	err := dbg.insertCartridge(filename, nil)
 
+	// set emulation to debugger mode
 	err = dbg.setMode(govern.ModeDebugger)
 	if err != nil {
 		return fmt.Errorf("debugger: %w", err)
@@ -758,21 +758,8 @@ func (dbg *Debugger) StartInPlayMode(filename string) error {
 			return fmt.Errorf("debugger: %w", err)
 		}
 
-		var cartload cartridgeloader.Loader
-
-		if filename == "" {
-			cartload = cartridgeloader.Loader{}
-		} else {
-			cartload, err = cartridgeloader.NewLoaderFromFilename(filename, dbg.opts.Mapping, dbg.opts.Bank,
-				dbg.Properties, dbg.vcs.TV)
-			if err != nil {
-				return fmt.Errorf("debugger: %w", err)
-			}
-		}
-
-		// cartload is should be passed to attachCartridge() almost immediately. the
-		// closure of cartload will then be handled for us
-		err = dbg.attachCartridge(cartload)
+		// insert cartridge into console
+		err = dbg.insertCartridge(filename, nil)
 		if err != nil {
 			return fmt.Errorf("debugger: %w", err)
 		}
@@ -797,6 +784,11 @@ func (dbg *Debugger) StartInPlayMode(filename string) error {
 		if err != nil {
 			return fmt.Errorf("debugger: %w", err)
 		}
+	}
+
+	err = dbg.setMode(govern.ModePlay)
+	if err != nil {
+		return fmt.Errorf("debugger: %w", err)
 	}
 
 	// record gameplay
@@ -840,11 +832,6 @@ func (dbg *Debugger) StartInPlayMode(filename string) error {
 	}
 
 	err = dbg.startComparison(dbg.opts.ComparisonROM, dbg.opts.ComparisonPrefs)
-	if err != nil {
-		return fmt.Errorf("debugger: %w", err)
-	}
-
-	err = dbg.setMode(govern.ModePlay)
 	if err != nil {
 		return fmt.Errorf("debugger: %w", err)
 	}
@@ -1004,15 +991,13 @@ func (dbg *Debugger) run() error {
 	return nil
 }
 
-// reset of VCS should go through this function to makes sure debugger is reset
-// accordingly also. note that debugging features (breakpoints, etc.) are not
-// reset.
+// reset of VCS should go through this function to makes sure debugger is reset accordingly also.
+// note that debugging features (breakpoints, etc.) are not reset.
 //
-// the newCartridge flag will cause breakpoints, traces, etc. to be reset
-// as well. it is sometimes appropriate to reset these (eg. on new cartridge
-// insert)
+// the newCartridge flag will cause breakpoints, traces, etc. to be reset as well. it is sometimes
+// appropriate to reset these (eg. on new cartridge insert)
 //
-// NOTE reset() should probably only be called from attachCartridge()
+// NOTE reset() should probably only be called from insertCartridge()
 func (dbg *Debugger) reset(newCartridge bool) error {
 	err := dbg.vcs.Reset()
 	if err != nil {
@@ -1146,147 +1131,6 @@ func (dbg *Debugger) Notify(notice notifications.Notice, data ...string) error {
 	return nil
 }
 
-// attachCartridge makes sure that the cartridge loaded into vcs memory and the
-// available disassembly/symbols are in sync.
-//
-// NEVER call vcs.AttachCartridge() or setup.AttachCartridge() except through
-// this function
-//
-// this is the glue that hold the cartridge and disassembly packages together.
-// especially important is the repointing of the symbols table in the instance of dbgmem.
-//
-// if the new cartridge loader has the same filename as the previous loader
-// then reset() is called with a newCartridge argument of false.
-//
-// VERY IMPORTANT that the supplied cartload is assigned to dbg.cartload before
-// returning from the function
-func (dbg *Debugger) attachCartridge(cartload cartridgeloader.Loader) (e error) {
-	// is this a new cartridge we're loading. value is used for dbg.reset()
-	newCartridge := dbg.cartload == nil || cartload.Filename != dbg.cartload.Filename
-
-	// stop optional sub-systems that shouldn't survive a new cartridge insertion
-	dbg.endPlayback()
-	dbg.endRecording()
-	dbg.endComparison()
-	dbg.bots.Quit()
-
-	// attching a cartridge implies the initialise state
-	dbg.setState(govern.Initialising, govern.Normal)
-
-	// set state after initialisation according to the emulation mode
-	defer func() {
-		switch dbg.Mode() {
-		case govern.ModeDebugger:
-			if dbg.runUntilHalt && e == nil {
-				dbg.setState(govern.Running, govern.Normal)
-			} else {
-				dbg.setState(govern.Paused, govern.Normal)
-			}
-		case govern.ModePlay:
-			dbg.setState(govern.Running, govern.Normal)
-		}
-	}()
-
-	// close any existing loader before continuing
-	if dbg.cartload != nil {
-		err := dbg.cartload.Close()
-		if err != nil {
-			logger.Log(logger.Allow, "debuger", err)
-		}
-	}
-	dbg.cartload = &cartload
-
-	attachHook := func() {
-		err := dbg.setPeripherals()
-		if err != nil {
-			logger.Log(logger.Allow, "debugger", err)
-		}
-
-		dbg.CoProcDisasm.AttachCartridge(dbg.vcs.Mem.Cart)
-		err = dbg.CoProcDev.AttachCartridge(dbg.vcs.Mem.Cart, cartload.Filename, dbg.opts.DWARF)
-		if err != nil {
-			logger.Log(logger.Allow, "debugger", err)
-			if errors.Is(err, coproc_dwarf.UnsupportedDWARF) {
-				err = dbg.gui.SetFeature(gui.ReqNotification, notifications.NotifyUnsupportedDWARF)
-				if err != nil {
-					logger.Log(logger.Allow, "debugger", err)
-				}
-			}
-		}
-
-		// attach current debugger as the yield hook for cartridge
-		dbg.vcs.Mem.Cart.SetYieldHook(dbg)
-	}
-
-	// reset of vcs is implied with attach cartridge
-	err := setup.AttachCartridge(dbg.vcs, cartload, attachHook)
-	if err != nil && !errors.Is(err, cartridge.Ejected) {
-		logger.Log(logger.Allow, "debugger", err)
-		// an error has occurred so attach the ejected cartridge
-		//
-		// !TODO: a special error cartridge to make it more obvious what has happened
-		if err := setup.AttachCartridge(dbg.vcs, cartridgeloader.Loader{}, nil); err != nil {
-			return err
-		}
-	}
-
-	// check for cartridge ejection. if the NoEject option is set then return error
-	if dbg.opts.NoEject && dbg.vcs.Mem.Cart.IsEjected() {
-		// if there is an error left over from the AttachCartridge() call
-		// above, return that rather than "cartridge ejected"
-		if err != nil {
-			return err
-		}
-		return fmt.Errorf("cartridge ejected")
-	}
-
-	// clear existing reflection and counter data
-	dbg.ref.Clear()
-	dbg.counter.Clear()
-
-	// make sure everything is reset
-	dbg.reset(newCartridge)
-
-	// perform disassembly in the background
-	//
-	// this must be done after dbg.reset() because the reset process may mutate fields in the
-	// cartridge which are then accessed during the disassembly. whether that would cause a race
-	// depends on the size of the cartridge. placing it after the the reset avoids the possibility
-	// altogether
-	dbg.Disasm.FromMemory(true)
-
-	// run preview emulation
-	err = dbg.preview.Run(cartload)
-	if err != nil {
-		if !errors.Is(err, cartridgeloader.NoFilename) {
-			return err
-		}
-	}
-
-	// reset cartridge loader after using it in the preview
-	cartload.Seek(0, io.SeekStart)
-
-	// copy resizer from preview to main emulation
-	if dbg.vcs.TV.IsAutoSpec() {
-		dbg.vcs.TV.SetSpec(dbg.preview.Results().SpecID)
-	}
-	dbg.vcs.TV.SetResizer(dbg.preview.Results().Resizer)
-
-	// activate bot if possible
-	feedback, err := dbg.bots.ActivateBot(dbg.vcs.Mem.Cart.Hash)
-	if err != nil {
-		logger.Log(logger.Allow, "debugger", err)
-	}
-
-	// always ReqBotFeedback. if feedback is nil then the bot features will be disbaled
-	err = dbg.gui.SetFeature(gui.ReqBotFeedback, feedback)
-	if err != nil {
-		return err
-	}
-
-	return nil
-}
-
 func (dbg *Debugger) startRecording() error {
 	var err error
 	var recording string
@@ -1322,23 +1166,18 @@ func (dbg *Debugger) startPlayback(filename string) error {
 		return err
 	}
 
-	// new cartridge loader using the information found in the playback file
-	cartload, err := cartridgeloader.NewLoaderFromFilename(plb.Cartridge, "AUTO", "AUTO",
-		dbg.Properties, dbg.vcs.TV)
+	// check hash of cartridge before continuing
+	validationHook := func(cartload *cartridgeloader.Loader) error {
+		if dbg.opts.PlaybackCheckROM && cartload.HashSHA1 != plb.Hash {
+			return fmt.Errorf("unexpected hash")
+		}
+		return nil
+	}
+
+	// insert cartridge into console
+	err = dbg.insertCartridge(plb.Cartridge, validationHook)
 	if err != nil {
 		return fmt.Errorf("debugger: %w", err)
-	}
-
-	// check hash of cartridge before continuing
-	if dbg.opts.PlaybackCheckROM && cartload.HashSHA1 != plb.Hash {
-		return fmt.Errorf("playback: unexpected hash")
-	}
-
-	// cartload is should be passed to attachCartridge() almost immediately. the
-	// closure of cartload will then be handled for us
-	err = dbg.attachCartridge(cartload)
-	if err != nil {
-		return err
 	}
 
 	err = plb.AttachToVCSInput(dbg.vcs)
@@ -1379,8 +1218,10 @@ func (dbg *Debugger) startComparison(comparisonROM string, comparisonPrefs strin
 		return err
 	}
 
-	cartload, err := cartridgeloader.NewLoaderFromFilename(comparisonROM, "AUTO", "AUTO",
-		dbg.Properties, dbg.vcs.TV)
+	cartload, err := cartridgeloader.NewLoaderFromFilename(comparisonROM,
+		"AUTO", "AUTO",
+		dbg.Properties, dbg.vcs.TV,
+	)
 	if err != nil {
 		return err
 	}
@@ -1420,72 +1261,6 @@ func (dbg *Debugger) Plugged(port plugging.PortID, peripheral plugging.Periphera
 	if err != nil {
 		logger.Log(logger.Allow, "debugger", err)
 	}
-}
-
-// care should be taken that the debugger is not mid-instruction
-func (dbg *Debugger) reloadCartridge() error {
-	if dbg.cartload == nil {
-		return nil
-	}
-
-	err := dbg.insertCartridge(dbg.cartload.Filename)
-	if err != nil {
-		return err
-	}
-
-	// reset macro to beginning
-	if dbg.macro != nil {
-		err := dbg.macro.Reset()
-		if err != nil {
-			logger.Logf(logger.Allow, "debugger", "cannot reload macro: %s", err.Error())
-		}
-	}
-
-	return nil
-}
-
-func (dbg *Debugger) insertCartridge(filename string) error {
-	if strings.TrimSpace(filename) == "" && dbg.cartload != nil {
-		filename = dbg.cartload.Filename
-	}
-
-	var cartload cartridgeloader.Loader
-	var err error
-
-	if strings.TrimSpace(filename) == "" {
-		cartload = cartridgeloader.Loader{}
-	} else {
-		cartload, err = cartridgeloader.NewLoaderFromFilename(filename, dbg.opts.Mapping, dbg.opts.Bank,
-			dbg.Properties, dbg.vcs.TV)
-		if err != nil {
-			return err
-		}
-	}
-
-	// cartload is should be passed to attachCartridge() almost immediately. the
-	// closure of cartload will then be handled for us
-	err = dbg.attachCartridge(cartload)
-	if err != nil {
-		return err
-	}
-
-	return nil
-}
-
-// InsertCartridge into running emulation. If filename argument is empty the
-// currently inserted cartridge will be reinserted.
-//
-// It should not be run directly from the emulation/debugger goroutine, use
-// insertCartridge() for that
-func (dbg *Debugger) InsertCartridge(filename string, done chan bool) {
-	dbg.PushFunctionImmediate(func() {
-		dbg.setState(govern.Initialising, govern.Normal)
-		dbg.unwindLoop(func() error {
-			err := dbg.insertCartridge(filename)
-			done <- err == nil
-			return err
-		})
-	})
 }
 
 // GetLiveDisasmEntry returns the formatted disasembly entry of the last CPU

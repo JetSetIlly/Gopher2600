@@ -202,7 +202,7 @@ func (cmp *Comparison) CreateFromLoader(cartload cartridgeloader.Loader) error {
 		}()
 
 		// not using setup system to attach cartridge. maybe we should?
-		err := cmp.vcs.AttachCartridge(cartload, nil)
+		err := cmp.vcs.InsertCartridge(cartload, nil)
 		if err != nil {
 			cmp.driver.quit <- err
 			return

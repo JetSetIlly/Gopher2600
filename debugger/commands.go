@@ -499,7 +499,7 @@ func (dbg *Debugger) processTokens(tokens *commandline.Tokens) error {
 	case cmdInsert:
 		dbg.unwindLoop(func() error {
 			filename, _ := tokens.Get()
-			err := dbg.insertCartridge(filename)
+			err := dbg.insertCartridge(filename, nil)
 			if err != nil {
 				return err
 			}

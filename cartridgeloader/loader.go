@@ -260,6 +260,10 @@ func NewLoaderFromData(name string, data []byte, mapping string, bank string, pr
 	return ld, nil
 }
 
+func (ld *Loader) IsEjected() bool {
+	return ld.data == nil
+}
+
 func (ld *Loader) Reload() error {
 	err := ld.open()
 	if err != nil {
@@ -284,16 +288,17 @@ func (ld *Loader) Reset() error {
 //
 // Should be called before disposing of a Loader instance.
 func (ld *Loader) Close() error {
+	ld.preload = ld.preload[:0]
+	ld.data = nil
+	ld.size = 0
+	ld.HashMD5 = ""
+	ld.HashSHA1 = ""
 	if closer, ok := ld.data.(io.Closer); ok {
 		err := closer.Close()
 		if err != nil {
 			return fmt.Errorf("loader: %w", err)
 		}
 	}
-	ld.data = nil
-	ld.size = 0
-	ld.preload = nil
-
 	return nil
 }
 
@@ -395,7 +400,15 @@ func (ld *Loader) open() error {
 		fallthrough
 
 	default:
-		r, sz, err := archivefs.Open(ld.Filename)
+		var afs archivefs.Path
+		afs.Set(ld.Filename, false)
+		if err != nil {
+			return err
+		}
+		if afs.IsDir() {
+			return nil
+		}
+		r, sz, err := afs.Open()
 		if err != nil {
 			return err
 		}

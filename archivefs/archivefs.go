@@ -15,7 +15,9 @@
 
 package archivefs
 
-import "io"
+import (
+	"io"
+)
 
 // Open and return an io.ReadSeeker for the specified filename. Filename can be
 // inside an archive supported by archivefs
