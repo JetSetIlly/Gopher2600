@@ -20,7 +20,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
@@ -148,28 +147,31 @@ var testsPath = filepath.Join("6502", "v1")
 
 func TestThomHarte(t *testing.T) {
 	var env = os.Getenv("GOPHER2600_SINGLESTEP_TEST")
+
 	if len(env) == 0 {
-		env = "0-ff"
+		testThomHarteAvailable(t)
+		return
 	}
 
 	for s := range strings.SplitSeq(env, ",") {
-		rng := strings.SplitN(s, "-", 2)
-		switch len(rng) {
+		l := strings.SplitN(s, "-", 2)
+		switch len(l) {
 		case 1:
-			n, err := strconv.ParseUint(rng[0], 16, 8)
+			n, err := strconv.ParseUint(l[0], 16, 8)
 			if err != nil {
 				t.Fatalf("opcode is malformed: %s: %v", s, err)
 			}
-			t.Run(fmt.Sprintf("opcode %02x", n), func(t *testing.T) {
+			opcode := n
+			t.Run(fmt.Sprintf("opcode %02x", opcode), func(t *testing.T) {
 				t.Parallel()
-				testThomHarte(t, uint8(n), true)
+				testThomHarte(t, uint8(opcode), true)
 			})
 		case 2:
-			n, err := strconv.ParseUint(rng[0], 16, 8)
+			n, err := strconv.ParseUint(l[0], 16, 8)
 			if err != nil {
 				t.Fatalf("opcode range is malformed: %s: %v", s, err)
 			}
-			e, err := strconv.ParseUint(rng[1], 16, 8)
+			e, err := strconv.ParseUint(l[1], 16, 8)
 			if err != nil {
 				t.Fatalf("opcode range is malformed: %s: %v", s, err)
 			}
@@ -177,9 +179,10 @@ func TestThomHarte(t *testing.T) {
 				t.Fatalf("opcode ranges should run from low to high: ie. %02x-%02x not %s", e, n, s)
 			}
 			for n <= e {
-				t.Run(fmt.Sprintf("opcode %02x", n), func(t *testing.T) {
+				opcode := n
+				t.Run(fmt.Sprintf("opcode %02x", opcode), func(t *testing.T) {
 					t.Parallel()
-					testThomHarte(t, uint8(n), true)
+					testThomHarte(t, uint8(opcode), true)
 				})
 				n++
 			}
@@ -194,19 +197,44 @@ func TestThomHarte(t *testing.T) {
 // the internal parameter manually
 var notWorking = []uint8{0x93, 0x9f, 0x9b, 0x9c, 0x9e, 0xab}
 
+func testThomHarteAvailable(t *testing.T) {
+	files, err := os.ReadDir(testsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var ignore []string
+	ignore = append(ignore, "README.md")
+	for _, n := range notWorking {
+		ignore = append(ignore, fmt.Sprintf("%02x.json", n))
+	}
+
+	for _, f := range files {
+		fname := f.Name()
+		if slices.Contains(ignore, fname) {
+			continue // for loop
+		}
+		fname = filepath.Join(testsPath, fname)
+		t.Run(fname, func(t *testing.T) {
+			t.Parallel()
+			testThomHarteFile(t, fname)
+		})
+	}
+}
+
 func testThomHarte(t *testing.T, opcode uint8, force bool) {
 	testFile := filepath.Join(testsPath, fmt.Sprintf("%02x.json", opcode))
 
-	if slices.Contains(notWorking, opcode) {
-		if force {
-			t.Logf("forcing %s", testFile)
-		} else {
-			t.Logf("skipping %s", testFile)
-			return
-		}
-	} else {
-		t.Logf("testing %s", testFile)
+	if !force && slices.Contains(notWorking, opcode) {
+		t.Logf("skipping %s", testFile)
+		return
 	}
+
+	testThomHarteFile(t, testFile)
+}
+
+func testThomHarteFile(t *testing.T, testFile string) {
+	t.Logf("testing %s", testFile)
 
 	f, err := os.Open(testFile)
 	if err != nil {
@@ -224,10 +252,10 @@ func testThomHarte(t *testing.T, opcode uint8, force bool) {
 	for i, s := range tests {
 		mc.Reset(nil)
 
-		fatalTest := func() {
-			debug.PrintStack()
+		failTest := func() {
 			t.Logf("last instruction: %s", mc.LastResult.Defn.String())
-			t.Fatalf("%s: failed on line %d, cycle %d", testFile, i, mc.LastResult.Cycles-1)
+			t.Logf("%s: failed on line %d, cycle %d", testFile, i, mc.LastResult.Cycles-1)
+			t.Fail()
 		}
 
 		mc.PC.Load(uint16(s.Initial.PC))
@@ -253,7 +281,7 @@ func testThomHarte(t *testing.T, opcode uint8, force bool) {
 				testFile, i, "memory event cycle", cycle) || fail
 
 			if fail {
-				fatalTest()
+				failTest()
 			}
 
 			return nil
@@ -289,7 +317,7 @@ func testThomHarte(t *testing.T, opcode uint8, force bool) {
 		}
 
 		if fail {
-			fatalTest()
+			failTest()
 		}
 	}
 }

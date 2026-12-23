@@ -143,6 +143,8 @@ https://forums.atariage.com/topic/163876-flags-on-decimal-mode-on-the-nmos-6502
 
 6502 functional tests from https://github.com/Klaus2m5/6502_65C02_functional_tests and single step tests from https://github.com/SingleStepTests/65x02/tree/main/6502
 
+65x02 'Single Step Tests' by Thom Harte https://github.com/SingleStepTests/65x02
+
 US Patent Number 4,644,495 was referenced for the implementation of the DPC cartridge format (the format used in Pitfall 2) https://patents.google.com/patent/US4644495/en
 
 US patent 4,485,457A was used to help implement the CBS cartridge format https://patents.google.com/patent/US4485457A/en
