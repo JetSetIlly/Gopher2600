@@ -17,6 +17,7 @@ package archivefs
 
 import (
 	"sync"
+	"sync/atomic"
 )
 
 // SetSelectedFilename is called after a successful Set()
@@ -24,8 +25,8 @@ type FilenameSetter interface {
 	SetSelectedFilename(string)
 }
 
-// AsyncResults are copies of archivefs path information that are safe to access asynchronously
-type AsyncResults struct {
+// Results are copies of archivefs path information that are safe to access asynchronously
+type Results struct {
 	Entries  []Entry
 	Selected string
 	IsDir    bool
@@ -44,31 +45,30 @@ type Options struct {
 
 // AsyncPath provides asynchronous access to an archivefs
 type AsyncPath struct {
-	setter FilenameSetter
-
 	Set     chan Options
 	Close   chan bool
 	Destroy chan bool
 
-	prep  chan AsyncResults
+	prep  chan Results
 	entry chan Entry
 	err   chan error
 
 	// Results of most recent change of path settings
-	Results AsyncResults
+	results Results
+	crit    sync.Mutex
+	dirty   atomic.Bool
 }
 
 // NewAsyncPath is the preferred method of initialisation for the AsyncPath type
-func NewAsyncPath(setter FilenameSetter) AsyncPath {
+func NewAsyncPath() *AsyncPath {
 	pth := AsyncPath{
-		setter:  setter,
 		Set:     make(chan Options, 1),
 		Close:   make(chan bool, 1),
 		Destroy: make(chan bool, 1),
 
 		// prep must be an unbuffered channel to make sure that content from
 		// the Entry channel comes after a new response from the results channel
-		prep:  make(chan AsyncResults),
+		prep:  make(chan Results),
 		entry: make(chan Entry, 100),
 		err:   make(chan error),
 	}
@@ -129,7 +129,7 @@ func NewAsyncPath(setter FilenameSetter) AsyncPath {
 						return
 					}
 
-					result := AsyncResults{
+					result := Results{
 						Entries:  nil,
 						Complete: false,
 						Selected: afs.String(),
@@ -161,59 +161,96 @@ func NewAsyncPath(setter FilenameSetter) AsyncPath {
 		}
 	}()
 
-	return pth
+	return &pth
+}
+
+// Results returns a copy of the most recent results. Returns false and an empty struct if the
+// results haven't changed since the last call. The force argument causes the results to be returned
+// regardless of whether they have changed.
+func (pth *AsyncPath) Results(force bool) (Results, bool) {
+	if !force && !pth.dirty.Load() {
+		return Results{}, false
+	}
+
+	pth.crit.Lock()
+	defer pth.crit.Unlock()
+	pth.dirty.Store(false)
+
+	cpy := pth.results
+	cpy.Entries = make([]Entry, len(pth.results.Entries))
+	copy(cpy.Entries, pth.results.Entries)
+
+	return cpy, true
 }
 
 // Process results from previous push to Set channel
-func (pth *AsyncPath) Process() error {
+func (pth *AsyncPath) Process(setter FilenameSetter) error {
 	done := false
 	for !done {
 		select {
 		case err := <-pth.err:
-			// drain pth.entry channel
-			var done bool
-			for !done {
-				select {
-				case ent := <-pth.entry:
-					pth.Results.Entries = append(pth.Results.Entries, ent)
+			func() {
+				pth.crit.Lock()
+				defer pth.crit.Unlock()
+				pth.dirty.Store(true)
+
+				// drain pth.entry channel
+				var done bool
+				for !done {
 					select {
 					case ent := <-pth.entry:
-						pth.Results.Entries = append(pth.Results.Entries, ent)
+						pth.results.Entries = append(pth.results.Entries, ent)
+						select {
+						case ent := <-pth.entry:
+							pth.results.Entries = append(pth.results.Entries, ent)
+						default:
+							done = true
+						}
 					default:
 						done = true
 					}
-				default:
-					done = true
 				}
-			}
-			Sort(pth.Results.Entries)
-			pth.Results.Complete = true
+				Sort(pth.results.Entries)
+				pth.results.Complete = true
+			}()
 			return err
 
 		case ent := <-pth.entry:
-			pth.Results.Entries = append(pth.Results.Entries, ent)
-			select {
-			case ent := <-pth.entry:
-				pth.Results.Entries = append(pth.Results.Entries, ent)
-			default:
-				done = true
-			}
-			Sort(pth.Results.Entries)
+			func() {
+				pth.crit.Lock()
+				defer pth.crit.Unlock()
+				pth.dirty.Store(true)
+
+				pth.results.Entries = append(pth.results.Entries, ent)
+				select {
+				case ent := <-pth.entry:
+					pth.results.Entries = append(pth.results.Entries, ent)
+				default:
+					done = true
+				}
+				Sort(pth.results.Entries)
+			}()
 
 		case results := <-pth.prep:
-			entries := pth.Results.Entries
-			pth.Results = results
-			if pth.Results.Entries == nil {
-				pth.Results.Entries = entries
-			}
+			func() {
+				pth.crit.Lock()
+				defer pth.crit.Unlock()
+				pth.dirty.Store(true)
 
-			if pth.setter != nil {
-				if pth.Results.IsDir {
-					pth.setter.SetSelectedFilename("")
-				} else {
-					pth.setter.SetSelectedFilename(pth.Results.Selected)
+				entries := pth.results.Entries
+				pth.results = results
+				if pth.results.Entries == nil {
+					pth.results.Entries = entries
 				}
-			}
+
+				if setter != nil {
+					if pth.results.IsDir {
+						setter.SetSelectedFilename("")
+					} else {
+						setter.SetSelectedFilename(pth.results.Selected)
+					}
+				}
+			}()
 		default:
 			done = true
 		}

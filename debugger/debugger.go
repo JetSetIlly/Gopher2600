@@ -26,6 +26,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jetsetilly/gopher2600/archivefs"
 	"github.com/jetsetilly/gopher2600/bots/wrangler"
 	"github.com/jetsetilly/gopher2600/cartridgeloader"
 	"github.com/jetsetilly/gopher2600/comparison"
@@ -91,6 +92,9 @@ type Debugger struct {
 
 	// keep a reference to the current cartridgeloader to make sure Close() is called
 	cartload *cartridgeloader.Loader
+
+	// the currently selected file/directory for when inserting a new cartridge
+	fileSelection *archivefs.AsyncPath
 
 	// preview emulation is used to gather information about a ROM before
 	// running it fully
@@ -310,6 +314,9 @@ func NewDebugger(opts CommandLineOptions, create CreateUserInterface) (*Debugger
 		// copy of the arguments
 		opts: opts,
 
+		// initialise file selection interface
+		fileSelection: archivefs.NewAsyncPath(),
+
 		// the ticker to indicate whether we should check for events in the
 		// inputLoop. this used to be set to 50ms but that is way too long and
 		// introduces a three frame lag to input devices. put another way, it
@@ -424,6 +431,12 @@ func NewDebugger(opts CommandLineOptions, create CreateUserInterface) (*Debugger
 
 	// create GUI
 	dbg.gui, dbg.term, err = create(dbg)
+	if err != nil {
+		return nil, fmt.Errorf("debugger: %w", err)
+	}
+
+	// set file system to use for ROM selection
+	err = dbg.gui.SetFeature(gui.ReqSetFileSystem, dbg.fileSelection)
 	if err != nil {
 		return nil, fmt.Errorf("debugger: %w", err)
 	}

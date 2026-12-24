@@ -21,6 +21,7 @@ import (
 	"io"
 	"strings"
 
+	"github.com/jetsetilly/gopher2600/archivefs"
 	"github.com/jetsetilly/gopher2600/cartridgeloader"
 	coproc_dwarf "github.com/jetsetilly/gopher2600/coprocessor/developer/dwarf"
 	"github.com/jetsetilly/gopher2600/debugger/govern"
@@ -69,6 +70,7 @@ func (dbg *Debugger) insertCartridge(filename string, validationHook func(*cartr
 	if strings.TrimSpace(filename) == "" {
 		cartload = cartridgeloader.Loader{}
 	} else {
+		dbg.fileSelection.Set <- archivefs.Options{Path: filename}
 		cartload, err = cartridgeloader.NewLoaderFromFilename(filename,
 			dbg.opts.Mapping, dbg.opts.Bank,
 			dbg.Properties, dbg.vcs.TV,

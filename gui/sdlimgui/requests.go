@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"image"
 
+	"github.com/jetsetilly/gopher2600/archivefs"
 	"github.com/jetsetilly/gopher2600/bots"
 	"github.com/jetsetilly/gopher2600/coprocessor/developer/dwarf"
 	"github.com/jetsetilly/gopher2600/debugger/govern"
@@ -154,6 +155,14 @@ func (img *SdlImgui) serviceSetFeature(request featureRequest) {
 		err = argLen(request.args, 1, 2)
 		if err == nil {
 			err = img.enableVideoRecording(request.args[0].(bool), request.args[1].(video.Session))
+		}
+
+	case gui.ReqSetFileSystem:
+		err = argLen(request.args, 1, 1)
+		if err == nil {
+			romWin := img.wm.debuggerWindows[winSelectROMID].(*winSelectROM)
+			romWin.path = request.args[0].(*archivefs.AsyncPath)
+			err = nil
 		}
 
 	default:

@@ -46,8 +46,9 @@ type winSelectROM struct {
 	playmodeWin
 	debuggerWin
 
-	img  *SdlImgui
-	path archivefs.AsyncPath
+	img     *SdlImgui
+	path    *archivefs.AsyncPath
+	results archivefs.Results
 
 	// selectedName is the name of the ROM in a normalised form
 	selectedName string
@@ -100,7 +101,6 @@ func newSelectROM(img *SdlImgui) (window, error) {
 		centreOnFile: true,
 	}
 	win.debuggerGeom.noFocusTracking = true
-	win.path = archivefs.NewAsyncPath(win)
 
 	var err error
 
@@ -191,9 +191,6 @@ func (win *winSelectROM) setOpen(open bool) {
 	if !cart.IsEjected() {
 		win.img.prefs.recentROM.Set(cart.Filename)
 	}
-
-	// open at the most recently selected ROM
-	win.path.Set <- archivefs.Options{Path: win.img.prefs.recentROM.String()}
 }
 
 func (win *winSelectROM) playmodeSetOpen(open bool) {
@@ -277,23 +274,32 @@ func (win *winSelectROM) render() {
 }
 
 func (win *winSelectROM) draw() {
-	err := win.path.Process()
+	err := win.path.Process(win)
 	if err != nil {
 		logger.Log(logger.Allow, "sdlimgui", err)
+	}
+
+	if win.path == nil {
+		imgui.Text("No file system available")
+		return
+	}
+
+	if r, ok := win.path.Results(false); ok {
+		win.results = r
 	}
 
 	imgui.BeginGroup()
 
 	if imgui.Button(fmt.Sprintf("%c Parent", fonts.BackArrow)) {
-		win.path.Set <- archivefs.Options{Path: filepath.Dir(win.path.Results.Dir)}
+		win.path.Set <- archivefs.Options{Path: filepath.Dir(win.results.Dir)}
 		win.scrollToTop = true
 	}
 
 	imgui.SameLine()
-	displayPath := filepath.Base(win.path.Results.Dir)
+	displayPath := filepath.Base(win.results.Dir)
 	displayPath = archivefs.RemoveArchiveExt(displayPath)
 	imgui.Text(displayPath)
-	win.img.imguiTooltipSimple(win.path.Results.Dir)
+	win.img.imguiTooltipSimple(win.results.Dir)
 
 	// ROM selector listview
 	imgui.BeginChildV("##selector", win.listviewDim, true, 0)
@@ -305,7 +311,7 @@ func (win *winSelectROM) draw() {
 
 	// list directories
 	imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.ROMSelectDir)
-	for _, e := range win.path.Results.Entries {
+	for _, e := range win.results.Entries {
 		// ignore dot files
 		if !win.showHidden && e.Name[0] == '.' {
 			continue
@@ -324,7 +330,7 @@ func (win *winSelectROM) draw() {
 			}
 
 			if imgui.Selectable(s.String()) {
-				win.path.Set <- archivefs.Options{Path: filepath.Join(win.path.Results.Dir, e.Name)}
+				win.path.Set <- archivefs.Options{Path: filepath.Join(win.results.Dir, e.Name)}
 				win.scrollToTop = true
 			}
 		}
@@ -333,7 +339,7 @@ func (win *winSelectROM) draw() {
 
 	// list files
 	imgui.PushStyleColor(imgui.StyleColorText, win.img.cols.ROMSelectFile)
-	for _, e := range win.path.Results.Entries {
+	for _, e := range win.results.Entries {
 		// ignore dot files
 		if !win.showHidden && e.Name[0] == '.' {
 			continue
@@ -357,15 +363,15 @@ func (win *winSelectROM) draw() {
 		}
 
 		if !e.IsDir {
-			selected := e.Name == win.path.Results.Base
+			selected := e.Name == win.results.Base
 
-			if selected && win.centreOnFile && win.path.Results.Complete {
+			if selected && win.centreOnFile && win.results.Complete {
 				imgui.SetScrollHereY(0.1)
-				win.centreOnFile = !win.path.Results.Complete
+				win.centreOnFile = !win.results.Complete
 			}
 
 			if imgui.SelectableV(e.Name, selected, 0, imgui.Vec2{X: 0, Y: 0}) {
-				win.path.Set <- archivefs.Options{Path: filepath.Join(win.path.Results.Dir, e.Name)}
+				win.path.Set <- archivefs.Options{Path: filepath.Join(win.results.Dir, e.Name)}
 			}
 			if imgui.IsItemHovered() && imgui.IsMouseDoubleClicked(0) {
 				win.insertCartridge()
@@ -574,7 +580,7 @@ func (win *winSelectROM) draw() {
 			var s string
 
 			// load or reload button
-			if win.path.Results.Selected == win.img.cache.VCS.Mem.Cart.Filename {
+			if win.results.Selected == win.img.cache.VCS.Mem.Cart.Filename {
 				s = fmt.Sprintf("Reload %s", win.selectedName)
 			} else {
 				s = fmt.Sprintf("Load %s", win.selectedName)
@@ -617,11 +623,11 @@ func (win *winSelectROM) insertCartridge() {
 	}
 
 	done := make(chan bool)
-	win.img.dbg.InsertCartridge(win.path.Results.Selected, done)
+	win.img.dbg.InsertCartridge(win.results.Selected, done)
 	go func() {
 		if <-done {
 			// set recentROM if insertion was successful
-			win.img.prefs.recentROM.Set(win.path.Results.Selected)
+			win.img.prefs.recentROM.Set(win.results.Selected)
 		}
 	}()
 
@@ -648,7 +654,7 @@ func (win *winSelectROM) SetSelectedFilename(filename string) {
 	win.selectedProperties = cartload.Property
 	win.selectedName = win.selectedProperties.Name
 	if win.selectedName == "" {
-		win.selectedName = win.path.Results.Base
+		win.selectedName = win.results.Base
 		win.selectedName = cartridgeloader.NameFromFilename(win.selectedName)
 	}
 

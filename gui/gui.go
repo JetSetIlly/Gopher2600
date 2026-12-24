@@ -71,4 +71,7 @@ const (
 	// video should be recorded
 	// the second argument is only meaningful if the bool (enable recording) is true
 	ReqVideoRecord FeatureReq = "ReqVideoRecord" // bool, video.Session
+
+	// the file system to use for file selection
+	ReqSetFileSystem FeatureReq = "ReqSetFileSystem" // archivefs.AsyncPath
 )
