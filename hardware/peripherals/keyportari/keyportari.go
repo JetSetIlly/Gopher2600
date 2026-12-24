@@ -31,21 +31,77 @@ type keyportari struct {
 	bus     ports.PeripheralBus
 	periph  ports.Peripheral
 	keydown bool
+
+	// the keyportari acts as the PeripheralBus for the child peripheral. the most recent values
+	// written by the keyportari and by the child are kept separately and combined (ANDed)
+	// before being written to the real bus. both values use the upper nibble convention of
+	// PeripheralBus.WriteSWCHx()
+	//
+	// while a key is down the child's SWCHx writes are held back entirely (so that, for example, a
+	// paddle fire button can't corrupt the key bits) and are written out when the key is released
+	swchKP    uint8
+	swchChild uint8
 }
 
 func newKeyportari(env *environment.Environment, port plugging.PortID, bus ports.PeripheralBus) keyportari {
-	kp := keyportari{
-		env:  env,
-		port: port,
-		bus:  bus,
+	return keyportari{
+		env:       env,
+		port:      port,
+		bus:       bus,
+		swchKP:    0xff,
+		swchChild: 0xff,
 	}
-	kp.Plug(ports.NewPeripheralNone(env, port, bus))
-	return kp
+}
+
+// plugDefault plugs the default child peripheral into the shim. it must be called once the
+// keyportari is at its final address because the child is plumbed to the keyportari itself
+func (kp *keyportari) plugDefault() {
+	kp.Plug(ports.NewPeripheralNone(kp.env, kp.port, kp))
 }
 
 // Plug implements plugging.PeripheralShim
 func (kp *keyportari) Plug(periph ports.Peripheral) {
 	kp.periph = periph
+	kp.swchChild = 0xff
+	if kp.periph != nil {
+		// route all bus writes by the child through the keyportari
+		kp.periph.Plumb(kp)
+	}
+	kp.flush()
+}
+
+// WriteSWCHx implements the ports.PeripheralBus interface for the child peripheral
+func (kp *keyportari) WriteSWCHx(id plugging.PortID, data uint8) {
+	if id != kp.port {
+		kp.bus.WriteSWCHx(id, data)
+		return
+	}
+	kp.swchChild = data
+	if !kp.keydown {
+		kp.bus.WriteSWCHx(kp.port, kp.swchKP&kp.swchChild)
+	}
+}
+
+// WriteINPTx implements the ports.PeripheralBus interface for the child peripheral. INPTx
+// shares no bits with the keyportari data so writes are always passed through. holding them back
+// would freeze paddle values (including VBLANK grounding) for as long as a key is held
+func (kp *keyportari) WriteINPTx(inptx chipbus.Register, data uint8) {
+	kp.bus.WriteINPTx(inptx, data)
+}
+
+// flush writes the combined state of the keyportari and the child to the real bus
+func (kp *keyportari) flush() {
+	if kp.keydown {
+		kp.bus.WriteSWCHx(kp.port, kp.swchKP)
+		return
+	}
+	kp.bus.WriteSWCHx(kp.port, kp.swchKP&kp.swchChild)
+}
+
+// setKeydown changes the keydown state, flushing the child state to the bus on release
+func (kp *keyportari) setKeydown(down bool) {
+	kp.keydown = down
+	kp.flush()
 }
 
 // Periph implements plugging.PeripheralShim
@@ -69,8 +125,8 @@ func (kp *keyportari) Reset() {
 	if kp.periph != nil {
 		kp.periph.Reset()
 	}
-	kp.keydown = false
-	kp.bus.WriteSWCHx(kp.port, 0xf0)
+	kp.swchKP = 0xff
+	kp.setKeydown(false)
 }
 
 func (kp *keyportari) Unplug() {
@@ -87,7 +143,7 @@ func (kp *keyportari) Unplug() {
 func (kp *keyportari) Plumb(bus ports.PeripheralBus) {
 	kp.bus = bus
 	if kp.periph != nil {
-		kp.periph.Plumb(bus)
+		kp.periph.Plumb(kp)
 	}
 }
 
@@ -143,8 +199,11 @@ func (kp *keyportari) isPrint(key string) (rune, bool) {
 func (kp *keyportari) writeSWCHx(v uint8) {
 	switch kp.port {
 	case plugging.PortLeft:
-		kp.bus.WriteSWCHx(plugging.PortLeft, v&0xf0)
+		kp.swchKP = v | 0x0f
 	case plugging.PortRight:
-		kp.bus.WriteSWCHx(plugging.PortRight, v<<4)
+		kp.swchKP = (v << 4) | 0x0f
+	default:
+		return
 	}
+	kp.flush()
 }
