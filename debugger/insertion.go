@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	"github.com/jetsetilly/gopher2600/archivefs"
@@ -68,7 +69,18 @@ func (dbg *Debugger) insertCartridge(filename string, validationHook func(*cartr
 	var err error
 
 	if strings.TrimSpace(filename) == "" {
-		cartload = cartridgeloader.Loader{}
+		mostRecent, err := dbg.mostRecentRomHistory()
+		if err != nil {
+			logger.Log(logger.Allow, "debuger", err)
+		}
+		if mostRecent == "" {
+			wd, err := os.Getwd()
+			if err == nil {
+				dbg.fileSelection.Set <- archivefs.Options{Path: wd}
+			}
+		} else {
+			dbg.fileSelection.Set <- archivefs.Options{Path: mostRecent}
+		}
 	} else {
 		dbg.fileSelection.Set <- archivefs.Options{Path: filename}
 		cartload, err = cartridgeloader.NewLoaderFromFilename(filename,
@@ -155,14 +167,19 @@ func (dbg *Debugger) insertCartridge(filename string, validationHook func(*cartr
 		}
 	}
 
-	// check for cartridge ejection. if the NoEject option is set then return error
-	if dbg.opts.NoEject && dbg.vcs.Mem.Cart.IsEjected() {
-		// if there is an error left over from the AttachCartridge() call above, return that rather
-		// than "cartridge ejected"
-		if err != nil {
-			return err
+	// check for cartridge ejection
+	if dbg.vcs.Mem.Cart.IsEjected() {
+		// continue with emulation unless the NoEject flag is set
+		if dbg.opts.NoEject {
+			return fmt.Errorf("cartridge ejected")
 		}
-		return fmt.Errorf("cartridge ejected")
+	} else {
+		// any failure after this point has nothing to do with the cartridge itself. this is a good
+		// time therefore, to record the filename
+		err = dbg.addToRomHistory(cartload.Filename)
+		if err != nil {
+			logger.Log(logger.Allow, "debugger", err)
+		}
 	}
 
 	// clear existing reflection and counter data
@@ -217,18 +234,16 @@ func (dbg *Debugger) insertCartridge(filename string, validationHook func(*cartr
 //
 // It should not be run directly from the emulation/debugger goroutine, use insertCartridge() for
 // that
-func (dbg *Debugger) InsertCartridge(filename string, done chan bool) {
+func (dbg *Debugger) InsertCartridge(filename string) {
 	dbg.PushFunctionImmediate(func() {
 		switch dbg.Mode() {
 		case govern.ModeDebugger:
 			dbg.unwindLoop(func() error {
 				err := dbg.insertCartridge(filename, nil)
-				done <- err == nil
 				return err
 			})
 		case govern.ModePlay:
-			err := dbg.insertCartridge(filename, nil)
-			done <- err == nil
+			_ = dbg.insertCartridge(filename, nil)
 		}
 	})
 }

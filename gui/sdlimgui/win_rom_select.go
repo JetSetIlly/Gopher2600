@@ -185,12 +185,6 @@ func (win *winSelectROM) setOpen(open bool) {
 
 	// the window will be open this frame and we will need to cleanup when we next close it
 	win.wasOpen = true
-
-	// take the opportunity to make sure recentROM is set correctly
-	cart := win.img.dbg.VCS().Mem.Cart
-	if !cart.IsEjected() {
-		win.img.prefs.recentROM.Set(cart.Filename)
-	}
 }
 
 func (win *winSelectROM) playmodeSetOpen(open bool) {
@@ -622,14 +616,7 @@ func (win *winSelectROM) insertCartridge() {
 		return
 	}
 
-	done := make(chan bool)
-	win.img.dbg.InsertCartridge(win.results.Selected, done)
-	go func() {
-		if <-done {
-			// set recentROM if insertion was successful
-			win.img.prefs.recentROM.Set(win.results.Selected)
-		}
-	}()
+	win.img.dbg.InsertCartridge(win.results.Selected)
 
 	// close rom selected in both the debugger and playmode
 	win.debuggerSetOpen(false)

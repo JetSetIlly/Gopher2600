@@ -51,6 +51,7 @@ var defunct = []string{
 	"sdlimgui.debugger.windowSize",
 	"sdlimgui.debugger.windowPos",
 	"sdlimgui.debugger.audioEnabled",
+	"sdlimgui.emulation.recentrom",
 	"crt.unsyncTolerance",
 	"crt.syncSpeedScanlines",
 	"hiscore.authtoken",
