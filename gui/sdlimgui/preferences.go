@@ -55,6 +55,7 @@ type preferences struct {
 	savekeyAccessPagesOnly    prefs.Bool
 	reverseDragMagnification  prefs.Bool
 	frameStepCount            prefs.Int
+	cpuColourStatus           prefs.Bool
 
 	// arm profiler preferences
 	armProfilerHideUnexecuted prefs.Bool
@@ -161,6 +162,10 @@ func newPreferences(img *SdlImgui) (*preferences, error) {
 		return nil, err
 	}
 	err = p.dsk.Add("sdlimgui.debugger.frameStepCount", &p.frameStepCount)
+	if err != nil {
+		return nil, err
+	}
+	err = p.dsk.Add("sdlimgui.debugger.cpu.colourStatus", &p.cpuColourStatus)
 	if err != nil {
 		return nil, err
 	}
@@ -340,6 +345,10 @@ func newPreferences(img *SdlImgui) (*preferences, error) {
 	if err != nil {
 		return nil, err
 	}
+	err = p.saveOnExitDsk.Copy(&p.cpuColourStatus)
+	if err != nil {
+		return nil, err
+	}
 	err = p.saveOnExitDsk.Copy(&p.armProfilerHideUnexecuted)
 	if err != nil {
 		return nil, err
@@ -385,6 +394,7 @@ func (p *preferences) setDefaults() {
 	p.savekeyAccessPagesOnly.Set(false)
 	p.reverseDragMagnification.Set(false)
 	p.frameStepCount.Set(0)
+	p.cpuColourStatus.Set(true)
 	p.armProfilerHideUnexecuted.Set(false)
 	p.armProfilerPercentile.Set(true)
 	p.armProfilerCumulative.Set(false)

@@ -81,9 +81,18 @@ func imguiTextWidth(length int) float32 {
 }
 
 // draw vertical toggle button at current cursor position. returns true if toggle has been clicked.
-func imguiToggleButton(id string, v *bool, fg imgui.Vec4, bg imgui.Vec4, vertical bool, scaling float32) bool {
-	bgCol := imgui.PackedColorFromVec4(bg)
-	fgCol := imgui.PackedColorFromVec4(fg)
+func imguiToggleButton(id string, v *bool, trueFg imgui.Vec4, falseFg, trueBg imgui.Vec4, falseBg imgui.Vec4, vertical bool, scaling float32) bool {
+
+	var bgCol imgui.PackedColor
+	var fgCol imgui.PackedColor
+	if *v {
+		fgCol = imgui.PackedColorFromVec4(trueFg)
+		bgCol = imgui.PackedColorFromVec4(trueBg)
+	} else {
+		fgCol = imgui.PackedColorFromVec4(falseFg)
+		bgCol = imgui.PackedColorFromVec4(falseBg)
+	}
+
 	p := imgui.CursorScreenPos()
 	dl := imgui.WindowDrawList()
 

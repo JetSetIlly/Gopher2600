@@ -28,7 +28,6 @@ const winCPUID = "CPU"
 
 type winCPU struct {
 	debuggerWin
-
 	img *SdlImgui
 }
 
@@ -36,7 +35,6 @@ func newWinCPU(img *SdlImgui) (window, error) {
 	win := &winCPU{
 		img: img,
 	}
-
 	return win, nil
 }
 
@@ -66,6 +64,7 @@ func (win *winCPU) debuggerDraw() bool {
 }
 
 func (win *winCPU) draw() {
+	imgui.BeginGroup()
 
 	imgui.PushStyleVarFloat(imgui.StyleVarFrameRounding, readOnlyButtonRounding)
 	if win.img.cache.VCS.CPU.Jammed {
@@ -115,39 +114,53 @@ func (win *winCPU) draw() {
 			imguiCenteredColumn("Z")
 			imguiCenteredColumn("C")
 
+			var (
+				fgTrue  imgui.Vec4
+				fgFalse imgui.Vec4
+				bg      imgui.Vec4
+			)
+
+			if win.img.prefs.cpuColourStatus.Get().(bool) {
+				bg = win.img.cols.TitleBgActive
+				fgTrue = win.img.cols.True
+				fgFalse = win.img.cols.False
+			} else {
+				bg = win.img.cols.TitleBgActive
+				fgTrue = win.img.cols.Text
+				fgFalse = win.img.cols.Text
+			}
+
 			sr := win.img.cache.VCS.CPU.Status
-			fg := win.img.cols.Text
-			bg := win.img.cols.TitleBgActive
 
 			const toggleButtonScaling = 0.85
 
 			imgui.TableNextRow()
 			imgui.TableNextColumn()
-			if imguiToggleButton("s", &sr.Sign, fg, bg, true, toggleButtonScaling) {
+			if imguiToggleButton("s", &sr.Sign, fgTrue, fgFalse, bg, bg, true, toggleButtonScaling) {
 				win.img.term.pushCommand("CPU STATUS TOGGLE S")
 			}
 			imgui.TableNextColumn()
-			if imguiToggleButton("o", &sr.Overflow, fg, bg, true, toggleButtonScaling) {
+			if imguiToggleButton("o", &sr.Overflow, fgTrue, fgFalse, bg, bg, true, toggleButtonScaling) {
 				win.img.term.pushCommand("CPU STATUS TOGGLE O")
 			}
 			imgui.TableNextColumn()
-			if imguiToggleButton("b", &sr.Break, fg, bg, true, toggleButtonScaling) {
+			if imguiToggleButton("b", &sr.Break, fgTrue, fgFalse, bg, bg, true, toggleButtonScaling) {
 				win.img.term.pushCommand("CPU STATUS TOGGLE B")
 			}
 			imgui.TableNextColumn()
-			if imguiToggleButton("d", &sr.DecimalMode, fg, bg, true, toggleButtonScaling) {
+			if imguiToggleButton("d", &sr.DecimalMode, fgTrue, fgFalse, bg, bg, true, toggleButtonScaling) {
 				win.img.term.pushCommand("CPU STATUS TOGGLE D")
 			}
 			imgui.TableNextColumn()
-			if imguiToggleButton("i", &sr.InterruptDisable, fg, bg, true, toggleButtonScaling) {
+			if imguiToggleButton("i", &sr.InterruptDisable, fgTrue, fgFalse, bg, bg, true, toggleButtonScaling) {
 				win.img.term.pushCommand("CPU STATUS TOGGLE I")
 			}
 			imgui.TableNextColumn()
-			if imguiToggleButton("z", &sr.Zero, fg, bg, true, toggleButtonScaling) {
+			if imguiToggleButton("z", &sr.Zero, fgTrue, fgFalse, bg, bg, true, toggleButtonScaling) {
 				win.img.term.pushCommand("CPU STATUS TOGGLE Z")
 			}
 			imgui.TableNextColumn()
-			if imguiToggleButton("c", &sr.Carry, fg, bg, true, toggleButtonScaling) {
+			if imguiToggleButton("c", &sr.Carry, fgTrue, fgFalse, bg, bg, true, toggleButtonScaling) {
 				win.img.term.pushCommand("CPU STATUS TOGGLE C")
 			}
 
@@ -210,6 +223,16 @@ func (win *winCPU) draw() {
 			imgui.Text("")
 			imgui.PopStyleColor()
 		}
+	}
+
+	imgui.EndGroup()
+
+	if imgui.BeginPopupContextItem() {
+		v := win.img.prefs.cpuColourStatus.Get().(bool)
+		if imgui.Checkbox(lit("Coloured status switches"), &v) {
+			win.img.prefs.cpuColourStatus.Set(v)
+		}
+		imgui.EndPopup()
 	}
 }
 

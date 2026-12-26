@@ -817,7 +817,7 @@ var translationCymru = map[string]string{
 	// PXE windows
 	"Show Indicators":            "Dangos Arwyddion",
 	"PXE memory not initialised": "Cof PXE heb ei chyflwyno eto",
-	"Symbol":                     "Symbol",
+	"Symbol":                     "Symblau",
 	"Palette Index":              "Rhestr Palet",
 	"No PXE symbols available":   "Dim symbolau PXE ar gael",
 	"Colour symbols only":        "Symblau lliw yn unig",
