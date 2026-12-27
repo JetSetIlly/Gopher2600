@@ -26,9 +26,11 @@ type Keyportari24char struct {
 }
 
 func NewKeyportari24char(env *environment.Environment, port plugging.PortID, bus ports.PeripheralBus) ports.Peripheral {
-	return &Keyportari24char{
+	kp := &Keyportari24char{
 		keyportari: newKeyportari(env, port, bus),
 	}
+	kp.plugDefault()
+	return kp
 }
 
 func (kp *Keyportari24char) Snapshot() ports.Peripheral {
@@ -47,8 +49,7 @@ func (kp *Keyportari24char) HandleEvent(event ports.Event, data ports.EventData)
 
 	switch event {
 	case ports.KeyportariUp:
-		kp.keydown = false
-
+		// arrow keys are forwarded to the child peripheral and do not affect the keydown state
 		d := data.(ports.EventDataKeyportari)
 		switch d.Key {
 		case "Up":
@@ -69,17 +70,18 @@ func (kp *Keyportari24char) HandleEvent(event ports.Event, data ports.EventData)
 			}
 		}
 
-		kp.writeSWCHx(0xff)
+		kp.swchKP = 0xff
+		kp.setKeydown(false)
 		return true, nil
 
 	case ports.KeyportariDown:
-		kp.keydown = true
-
 		d := data.(ports.EventDataKeyportari)
 		switch d.Key {
 		case "Backspace", "Delete":
+			kp.setKeydown(true)
 			kp.writeSWCHx(0x02)
 		case "Return":
+			kp.setKeydown(true)
 			kp.writeSWCHx(0x03)
 		case "Up":
 			if kp.periph != nil {
@@ -97,6 +99,8 @@ func (kp *Keyportari24char) HandleEvent(event ports.Event, data ports.EventData)
 			if kp.periph != nil {
 				return kp.periph.HandleEvent(ports.Right, ports.DataStickTrue)
 			}
+		default:
+			kp.setKeydown(true)
 		}
 
 		return true, nil

@@ -183,7 +183,8 @@ func (p *peripheralNone) Snapshot() Peripheral {
 	return &n
 }
 
-func (_ *peripheralNone) Plumb(PeripheralBus) {
+func (p *peripheralNone) Plumb(bus PeripheralBus) {
+	p.bus = bus
 }
 
 func (p *peripheralNone) PortID() plugging.PortID {
