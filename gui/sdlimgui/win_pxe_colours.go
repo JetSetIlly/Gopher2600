@@ -98,10 +98,13 @@ func (win *winPXEColours) drawPalette(ef coprocessor.CartCoProcELF, origin uint3
 		return false
 	}
 
+	var drawn bool
+
 	for i := elf.PXEPaletteOrigin; i <= elf.PXEPaletteMemtop; i++ {
 		address := origin + uint32(i)
 		v, ok := mem.Read8bit(address)
 		if ok {
+			drawn = true
 			v &= 0xfe
 			highlight := win.cursorAddress == address
 			clicked, centre, r := win.img.imguiTVColourSwatchWithGeom(v, 0.75, highlight)
@@ -129,7 +132,10 @@ func (win *winPXEColours) drawPalette(ef coprocessor.CartCoProcELF, origin uint3
 		}
 	}
 
-	return true
+	if !drawn {
+		imgui.Text("PXE memory not initialised")
+	}
+	return drawn
 }
 
 func (win *winPXEColours) postRender() {

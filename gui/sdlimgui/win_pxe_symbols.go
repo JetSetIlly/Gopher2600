@@ -57,8 +57,9 @@ func (win *winPXESymbols) debuggerDraw() bool {
 	imgui.SetNextWindowPosV(imgui.Vec2{X: 978, Y: 164}, imgui.ConditionFirstUseEver, imgui.Vec2{X: 0, Y: 0})
 	imgui.SetNextWindowSizeV(imgui.Vec2{X: 551, Y: 589}, imgui.ConditionFirstUseEver)
 	if imgui.BeginV(win.debuggerID(win.id()), &win.debuggerOpen, imgui.WindowFlagsNone) {
-		win.drawSymbolTable(ef, origin)
-		win.drawFilters()
+		if win.drawSymbolTable(ef, origin) {
+			win.drawFilters()
+		}
 		win.popupPalette.draw()
 	}
 
@@ -68,18 +69,18 @@ func (win *winPXESymbols) debuggerDraw() bool {
 	return true
 }
 
-func (win *winPXESymbols) drawSymbolTable(ef coprocessor.CartCoProcELF, origin uint32) {
+func (win *winPXESymbols) drawSymbolTable(ef coprocessor.CartCoProcELF, origin uint32) (ok bool) {
 	bus, ok := ef.(mapper.CartStaticBus)
 	if !ok {
 		imgui.Text("PXE memory not initialised")
-		return
+		return false
 	}
 	mem := bus.GetStatic()
 
 	_, ok = mem.Read8bit(origin)
 	if !ok {
 		imgui.Text("PXE memory not initialised")
-		return
+		return false
 	}
 
 	// there's no good way of determining whether there are any PXE symbols to display so we need to
@@ -124,6 +125,7 @@ func (win *winPXESymbols) drawSymbolTable(ef coprocessor.CartCoProcELF, origin u
 		} else {
 			imgui.Spacing()
 			imgui.Text("No PXE symbols available")
+			ok = false
 		}
 	}()
 
@@ -191,6 +193,8 @@ func (win *winPXESymbols) drawSymbolTable(ef coprocessor.CartCoProcELF, origin u
 			}
 		}
 	}
+
+	return true
 }
 
 func (win *winPXESymbols) drawFilters() {
