@@ -532,7 +532,11 @@ func (win *winDisasm) drawEntries(id string, entries []*disassembly.Entry, curre
 
 			// single click on the address entry toggles a PC breakpoint
 			if imgui.IsItemHovered() && imgui.IsMouseDoubleClicked(0) {
-				win.img.term.pushCommand(fmt.Sprintf("BREAK TOGGLE BANK %d & PC %s", entries[i].Bank, entries[i].Address))
+				// banks reporting as being sequential are likely not good candidates for adding
+				// breakpoints based on PC address
+				if !currBank.Sequential {
+					win.img.term.pushCommand(fmt.Sprintf("BREAK TOGGLE BANK %d & PC %s", entries[i].Bank, entries[i].Address))
+				}
 			}
 
 			// tooltip information about the instruction
