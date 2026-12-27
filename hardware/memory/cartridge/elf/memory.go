@@ -922,6 +922,14 @@ func (mem *elfMemory) MapAddress(addr uint32, write bool, executing bool) (*[]by
 }
 
 func (mem *elfMemory) mapAddress(addr uint32, write bool) (*[]byte, uint32) {
+	// if the sorted array of sections is not valid, do the sort now. this can happen when an address
+	// is being referenced in the debugger via a snapshot that hasn't gone throught the plumbing
+	// process. this test and on-demand sorting is better than putting sortSections() in the
+	// snapshot function
+	if len(mem.sections) != len(mem.sectionsSorted) {
+		mem.sortSections()
+	}
+
 	if addr >= mem.sramOrigin && addr <= mem.sramMemtop {
 		mem.lastMappedAddress = addr
 		mem.lastMappedExecutable = false
