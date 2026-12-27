@@ -280,6 +280,13 @@ func (win *winSelectROM) draw() {
 
 	if r, ok := win.path.Results(false); ok {
 		win.results = r
+
+		// force the setting of the selectedName field when the AsyncPath hasn't
+		// been intereacted with via the window. this can happen on startup when a previously
+		// selected ROM from an earlier session has been explicitely set
+		if win.selectedName == "" && !win.results.IsDir {
+			win.SetSelectedFilename(win.results.Selected)
+		}
 	}
 
 	imgui.BeginGroup()

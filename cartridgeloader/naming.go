@@ -34,6 +34,9 @@ func decideOnName(ld Loader) string {
 // display. Useful in some contexts where creating a cartridge loader instance
 // is inconvenient.
 func NameFromFilename(filename string) string {
+	if filename == "" {
+		return ""
+	}
 	name := filepath.Base(filename)
 	ext := filepath.Ext(filename)
 	if slices.Contains(FileExtensions, strings.ToUpper(ext)) {
