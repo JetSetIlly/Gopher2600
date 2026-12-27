@@ -107,10 +107,21 @@ func (sym *Symbols) fromDasm(cart *cartridge.Cartridge, mapper string) error {
 
 		switch area {
 		case memorymap.Cartridge:
+			var addLabel bool
+
+			if isPXE {
+				// PXE catridges can give false positives with regard to cartridge labels. we
+				// therefore restrict cartridge address labeling to symbols with a leading dot
+				addLabel = strings.HasPrefix(symbol, ".")
+			} else {
+				addLabel = true
+			}
+
 			// adding label for address in every bank for now
-			// !!TODO: more selective adding of label from symbols file
-			for b := range sym.label {
-				sym.label[b].add(SourceDASM, ma, symbol)
+			if addLabel {
+				for b := range sym.label {
+					sym.label[b].add(SourceDASM, ma, symbol)
+				}
 			}
 
 		case memorymap.RAM:
