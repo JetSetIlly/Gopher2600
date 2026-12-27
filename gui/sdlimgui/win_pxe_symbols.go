@@ -182,6 +182,9 @@ func (win *winPXESymbols) drawSymbolTable(ef coprocessor.CartCoProcELF, origin u
 				imgui.SameLineV(0, swatchPadding)
 				if isColour {
 					v &= 0xfe
+					p := imgui.CursorPos()
+					p.Y += imgui.CurrentStyle().FramePadding().Y
+					imgui.SetCursorPos(p)
 					if win.img.imguiTVColourSwatch(v, swatchSize) {
 						win.popupPalette.request(&v, func() {
 							win.img.commitStaticMemory(address, v)
