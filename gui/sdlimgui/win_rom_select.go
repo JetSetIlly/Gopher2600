@@ -648,7 +648,9 @@ func (win *winSelectROM) SetSelectedFilename(filename string) {
 	win.selectedProperties = cartload.Property
 	win.selectedName = win.selectedProperties.Name
 	if win.selectedName == "" {
-		win.selectedName = win.results.Base
+		// not using win.results.Base because it might not be up to date - this function is mostly
+		// used as a callback from archivefs.Process() where the results have not yet been retrieved
+		win.selectedName = filepath.Base(filename)
 		win.selectedName = cartridgeloader.NameFromFilename(win.selectedName)
 	}
 
