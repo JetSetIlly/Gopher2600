@@ -144,11 +144,7 @@ func (win *winPXESymbols) drawSymbolTable(ef coprocessor.CartCoProcELF, origin u
 		}
 
 		address := origin + uint32(e.Address)
-		v, ok := mem.Read8bit(address)
-		if !ok {
-			// this shouldn't happen if the PXESymbols iterator is correct
-			continue
-		}
+		v, available := mem.Read8bit(address)
 
 		imgui.TableNextRow()
 		if imgui.TableNextColumn() {
@@ -165,32 +161,36 @@ func (win *winPXESymbols) drawSymbolTable(ef coprocessor.CartCoProcELF, origin u
 			}
 		}
 
+		// draw editable value in the next column. disable input if the pxe memory is not yet
+		// available (the available flag is from the call to Read8bit() above)
 		if imgui.TableNextColumn() {
-			s := fmt.Sprintf("%02x", v)
-			if imguiHexInput(fmt.Sprintf("##pxesymbol%s", e.Symbol), 2, &s) {
-				win.img.dbg.PushFunction(func() {
-					if v, err := strconv.ParseUint(s, 16, 8); err == nil {
-						win.img.commitStaticMemory(address, uint8(v))
-					}
-				})
-			}
-
-			const (
-				swatchSize    = 0.5
-				swatchPadding = 10
-			)
-
-			imgui.SameLineV(0, swatchPadding)
-			if isColour {
-				v &= 0xfe
-				if win.img.imguiTVColourSwatch(v, swatchSize) {
-					win.popupPalette.request(&v, func() {
-						win.img.commitStaticMemory(address, v)
+			drawDisabled(!available, func() {
+				s := fmt.Sprintf("%02x", v)
+				if imguiHexInput(fmt.Sprintf("##pxesymbol%s", e.Symbol), 2, &s) {
+					win.img.dbg.PushFunction(func() {
+						if v, err := strconv.ParseUint(s, 16, 8); err == nil {
+							win.img.commitStaticMemory(address, uint8(v))
+						}
 					})
 				}
-			} else {
-				imgui.Dummy(imgui.Vec2{X: imgui.FontSize()*swatchSize*2 + swatchPadding})
-			}
+
+				const (
+					swatchSize    = 0.5
+					swatchPadding = 10
+				)
+
+				imgui.SameLineV(0, swatchPadding)
+				if isColour {
+					v &= 0xfe
+					if win.img.imguiTVColourSwatch(v, swatchSize) {
+						win.popupPalette.request(&v, func() {
+							win.img.commitStaticMemory(address, v)
+						})
+					}
+				} else {
+					imgui.Dummy(imgui.Vec2{X: imgui.FontSize()*swatchSize*2 + swatchPadding})
+				}
+			})
 		}
 	}
 
