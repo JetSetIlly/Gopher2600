@@ -24,12 +24,15 @@ import (
 	"strings"
 
 	"github.com/jetsetilly/gopher2600/hardware/memory/cartridge"
+	"github.com/jetsetilly/gopher2600/hardware/memory/cartridge/elf"
 	"github.com/jetsetilly/gopher2600/hardware/memory/memorymap"
 	"github.com/jetsetilly/gopher2600/logger"
 )
 
 // load symbols from dasm .sym file if it exists
-func (sym *Symbols) fromDasm(cart *cartridge.Cartridge) error {
+func (sym *Symbols) fromDasm(cart *cartridge.Cartridge, mapper string) error {
+	isPXE := mapper == elf.IdElfWithPXE
+
 	// if this is the empty cartridge then this error is expected. return
 	// the empty symbol table
 	if cart.Filename == "" {
@@ -64,13 +67,18 @@ func (sym *Symbols) fromDasm(cart *cartridge.Cartridge) error {
 	// instance.
 	for ln := range lines {
 		// ignore unintersting lines
-		if !strings.HasSuffix(ln, "(R )") {
-			continue // for loop
-		}
 
 		p := strings.Fields(ln)
 		if len(p) < 2 || p[0] == "---" {
 			continue // for loop
+		}
+
+		// a test for a suffix of "(R )" was added in b6e3e5b75 which broke PXE symbol detection.
+		// it's not clear why PXE symbols have the "(R )" suffix
+		if !isPXE {
+			if !strings.HasSuffix(ln, "(R )") {
+				continue // for loop
+			}
 		}
 
 		// get address
@@ -110,7 +118,13 @@ func (sym *Symbols) fromDasm(cart *cartridge.Cartridge) error {
 			sym.write.add(SourceDASM, ma, symbol)
 
 		default:
-			// we do no allow the symbol file to define symbols for other memory areas
+			// we do not allow the symbol file to define symbols for other memory areas except in
+			// the case of PXE cartridges which can use an extended virtual RAM area
+			if isPXE {
+				// not using mapped address for pxe variables
+				sym.read.add(SourceDASM, address, symbol)
+				sym.write.add(SourceDASM, address, symbol)
+			}
 		}
 	}
 

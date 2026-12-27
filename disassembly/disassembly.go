@@ -125,13 +125,7 @@ func (dsm *Disassembly) Disassemble(cartload cartridgeloader.Loader, background 
 
 	// ignore errors caused by loading of symbols table - we always get a
 	// standard symbols table even in the event of an error
-	err = dsm.Sym.InitialiseFromCartridge(vcs.Mem.Cart)
-	if err != nil {
-		return fmt.Errorf("disassembly: %w", err)
-	}
-
-	// symbols first so that we always have a valid symbols instance
-	err = dsm.Sym.InitialiseFromCartridge(vcs.Mem.Cart)
+	err = dsm.Sym.InitialiseFromCartridge(vcs.Mem.Cart, vcs.Mem.Cart.ID())
 	if err != nil {
 		return fmt.Errorf("disassembly: %w", err)
 	}
