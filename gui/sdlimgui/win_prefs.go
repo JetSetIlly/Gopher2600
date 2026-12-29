@@ -143,9 +143,11 @@ func (win *winPrefs) draw() {
 		imgui.EndTabItem()
 	}
 
-	if imgui.BeginTabItem(lab("Locale")) {
-		win.drawLocaleTab()
-		imgui.EndTabItem()
+	if win.img.locale.Count() > 1 {
+		if imgui.BeginTabItem(lab("Locale")) {
+			win.drawLocaleTab()
+			imgui.EndTabItem()
+		}
 	}
 
 	imgui.EndTabBar()
@@ -492,14 +494,14 @@ func (win *winPrefs) drawVCS() {
 func (win *winPrefs) drawLocaleTab() {
 	imgui.Spacing()
 
-	f := func(lang language) {
-		if imgui.RadioButton(string(lang), win.img.locale.language == lang) {
-			win.img.locale.set(lang)
+	for l := range win.img.locale.All() {
+		if imgui.RadioButton(l, l == win.img.locale.Language()) {
+			err := win.img.locale.Set(l)
+			if err != nil {
+				logger.Log(logger.Allow, "sdlimgui", err.Error())
+			}
 		}
 	}
-
-	f(localeEnglish)
-	f(localeCymru)
 }
 
 func (win *winPrefs) drawFontsTab() {

@@ -944,7 +944,7 @@ func (win *winCoProcProfiling) drawFunctionFilter(src *dwarf.Source, functionFil
 	if imgui.Checkbox(lit("Scale Statistics"), &win.functionTabScale) {
 		win.windowSortSpecDirty = true
 	}
-	win.img.imguiTooltipSimple(llit("RELATIVE_PROFILING"))
+	win.img.imguiTooltipSimple(lit("RELATIVE_PROFILING"))
 
 	imgui.Spacing()
 

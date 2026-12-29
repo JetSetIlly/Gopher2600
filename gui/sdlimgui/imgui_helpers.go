@@ -502,7 +502,7 @@ func imguiComboBoxV(id string, selected string, f func(), setWidth bool) {
 func (img *SdlImgui) imguiLongText(s string) {
 	imgui.BeginGroup()
 	imgui.PushFont(img.fonts.smallerGui)
-	for _, t := range wrapText(llit(s), 2*int(imgui.ContentRegionAvail().X/imgui.FontSize())) {
+	for _, t := range wrapText(lit(s), 2*int(imgui.ContentRegionAvail().X/imgui.FontSize())) {
 		imgui.Text(t)
 	}
 	imgui.PopFont()

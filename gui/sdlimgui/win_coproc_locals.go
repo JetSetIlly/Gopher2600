@@ -174,7 +174,7 @@ func (win *winCoProcLocals) draw() {
 			imgui.Separator()
 			imgui.Spacing()
 			imgui.Checkbox(lit("Hide unlocatable variables"), &win.showLocatableOnly)
-			win.img.imguiTooltipSimple(llit("UNLOCATED_VARB"))
+			win.img.imguiTooltipSimple(lit("UNLOCATED_VARB"))
 			win.filter.draw("##localsFilter")
 		})
 	})

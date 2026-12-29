@@ -233,7 +233,7 @@ func (win *winCoProcFaults) draw(flt *faults.Faults, src *dwarf.Source) {
 			imgui.AlignTextToFramePadding()
 			imgui.Text(lit("Stack collision detected"))
 			win.img.imguiTooltip(func() {
-				imgui.Text(llit("MEMORY_FAULT_STACK"))
+				imgui.Text(lit("MEMORY_FAULT_STACK"))
 			}, true)
 		}
 	})

@@ -205,7 +205,7 @@ func (win *winCoProcGlobals) drawList(src *dwarf.Source, hotlist bool) {
 			imgui.Spacing()
 
 			imgui.Checkbox(lit("Hide unlocatable variables"), &win.showLocatableOnly)
-			win.img.imguiTooltipSimple(llit("UNLOCATED_VARB"))
+			win.img.imguiTooltipSimple(lit("UNLOCATED_VARB"))
 
 			if !hotlist {
 				win.filter.draw("##globalsFilter")

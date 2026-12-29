@@ -29,6 +29,7 @@ import (
 	"github.com/jetsetilly/gopher2600/hardware/peripherals/controllers"
 	"github.com/jetsetilly/gopher2600/hardware/riot/ports/plugging"
 	"github.com/jetsetilly/gopher2600/hardware/television/signal"
+	"github.com/jetsetilly/gopher2600/locale"
 	"github.com/jetsetilly/gopher2600/logger"
 	"github.com/jetsetilly/gopher2600/notifications"
 	"github.com/jetsetilly/gopher2600/reflection"
@@ -70,8 +71,8 @@ type SdlImgui struct {
 	// memory and other metrics for the system
 	metrics metric
 
-	// the selected language
-	locale locale
+	// list of languages
+	locale *locale.Locales
 
 	// resetFonts value will be reduced to 0 each GUI frame. at value 1 the
 	// fonts will be reset.
@@ -171,8 +172,11 @@ func NewSdlImgui(dbg *debugger.Debugger) (*SdlImgui, error) {
 	imgui.CurrentIO().SetKeyRepeatDelay(0.2)
 	imgui.CurrentIO().SetKeyRepeatRate(0.02)
 
-	// set english locale as default
-	img.locale.set(localeEnglish)
+	// load locales
+	img.locale, err = newLocales()
+	if err != nil {
+		return nil, fmt.Errorf("sdlimgui: %w", err)
+	}
 
 	// define colors
 	img.cols = newColors()

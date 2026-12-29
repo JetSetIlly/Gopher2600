@@ -188,9 +188,9 @@ func (img *SdlImgui) drawCoprocSourceWarning(src *dwarf.Source) {
 		imgui.PopStyleColor()
 
 		if immediate {
-			img.imguiTooltipSimple(llit("IMMEDIATE_PROFILING_WARN"))
+			img.imguiTooltipSimple(lit("IMMEDIATE_PROFILING_WARN"))
 		} else if src.Optimisation {
-			img.imguiTooltipSimple(llit("OPTIMISED_PROFILING_WARN"))
+			img.imguiTooltipSimple(lit("OPTIMISED_PROFILING_WARN"))
 		}
 	}
 }
