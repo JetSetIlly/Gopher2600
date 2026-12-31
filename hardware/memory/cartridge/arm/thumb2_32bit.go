@@ -98,13 +98,13 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						return &DisasmEntry{
 							Is32bit:  true,
 							Operator: "TST",
-							Operand:  fmt.Sprintf("R%d, R%d, %s #%d", Rn, Rm, shiftTypeToMnemonic(typ), imm5),
+							Operand:  fmt.Sprintf("R%d, R%d, %s #%d", Rn, Rm, shiftTypeToMnemonic(typ, imm5), imm5),
 						}
 					} else {
 						return &DisasmEntry{
 							Is32bit:  true,
 							Operator: fmt.Sprintf("AND%s", setFlagsMnemonic(setFlags)),
-							Operand:  fmt.Sprintf("R%d, R%d, R%d, %s #%d", Rd, Rn, Rm, shiftTypeToMnemonic(typ), imm5),
+							Operand:  fmt.Sprintf("R%d, R%d, R%d, %s #%d", Rd, Rn, Rm, shiftTypeToMnemonic(typ, imm5), imm5),
 						}
 					}
 				}
@@ -141,15 +141,10 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 
 				case 0b11:
 					// with RRX or ROR_C
-					if imm5 == 0b00000 {
+					if imm5 == 0 {
 						shifted, carry = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
 					} else {
-						if imm5 == 0 {
-							shifted = arm.state.registers[Rm]
-							carry = arm.state.status.carry
-						} else {
-							shifted, carry = ROR_C(arm.state.registers[Rm], uint32(imm5))
-						}
+						shifted, carry = ROR_C(arm.state.registers[Rm], uint32(imm5))
 					}
 				default:
 					panic("impossible shift for TST/AND instruction")
@@ -181,7 +176,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					return &DisasmEntry{
 						Is32bit:  true,
 						Operator: fmt.Sprintf("BIC%s", setFlagsMnemonic(setFlags)),
-						Operand:  fmt.Sprintf("R%d, R%d, R%d, %s #%d", Rd, Rn, Rm, shiftTypeToMnemonic(typ), imm5),
+						Operand:  fmt.Sprintf("R%d, R%d, R%d, %s #%d", Rd, Rn, Rm, shiftTypeToMnemonic(typ, imm5), imm5),
 					}
 				}
 
@@ -217,15 +212,10 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
 				case 0b11:
 					// with RRX or ROR_C
-					if imm5 == 0b00000 {
+					if imm5 == 0 {
 						shifted, carry = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
 					} else {
-						if imm5 == 0 {
-							shifted = arm.state.registers[Rm]
-							carry = arm.state.status.carry
-						} else {
-							shifted, carry = ROR_C(arm.state.registers[Rm], uint32(imm5))
-						}
+						shifted, carry = ROR_C(arm.state.registers[Rm], uint32(imm5))
 					}
 				default:
 					panic("impossible shift for BIC instruction")
@@ -252,7 +242,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 			if Rn == rPC {
 				switch typ {
 				case 0b00:
-					if imm5 == 0b00000 {
+					if imm5 == 0 {
 						// "4.6.77 MOV (register)" of "Thumb-2 Supplement"
 						// T3 encoding
 						return func() *DisasmEntry {
@@ -380,7 +370,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						return nil
 					}
 				case 0b11:
-					if imm5 == 0b00000 {
+					if imm5 == 0 {
 						// 4.6.117 RRX Rotate Right with extend
 						// T1 encoding
 						return func() *DisasmEntry {
@@ -484,7 +474,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
 					case 0b11:
 						// with RRX or ROR_C
-						if imm5 == 0b00000 {
+						if imm5 == 0 {
 							shifted, carry = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
 						} else {
 							shifted, carry = ROR_C(arm.state.registers[Rm], uint32(imm5))
@@ -518,7 +508,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						return &DisasmEntry{
 							Is32bit:  true,
 							Operator: fmt.Sprintf("MVN%s", setFlagsMnemonic(setFlags)),
-							Operand:  fmt.Sprintf("R%d, R%d, %s #%d", Rd, Rm, shiftTypeToMnemonic(typ), imm5),
+							Operand:  fmt.Sprintf("R%d, R%d, %s #%d", Rd, Rm, shiftTypeToMnemonic(typ, imm5), imm5),
 						}
 					}
 
@@ -553,15 +543,10 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
 					case 0b11:
 						// with RRX or ROR_C
-						if imm5 == 0b00000 {
+						if imm5 == 0 {
 							shifted, carry = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
 						} else {
-							if imm5 == 0 {
-								shifted = arm.state.registers[Rm]
-								carry = arm.state.status.carry
-							} else {
-								shifted, carry = ROR_C(arm.state.registers[Rm], uint32(imm5))
-							}
+							shifted, carry = ROR_C(arm.state.registers[Rm], uint32(imm5))
 						}
 					default:
 						panic("impossible shift for MVN instruction")
@@ -589,7 +574,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						return &DisasmEntry{
 							Is32bit:  true,
 							Operator: fmt.Sprintf("ORN%s", setFlagsMnemonic(setFlags)),
-							Operand:  fmt.Sprintf("R%d, R%d, R%d, %s", Rd, Rn, Rm, shiftTypeToMnemonic(typ)),
+							Operand:  fmt.Sprintf("R%d, R%d, R%d, %s", Rd, Rn, Rm, shiftTypeToMnemonic(typ, imm5)),
 						}
 					}
 
@@ -624,15 +609,10 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
 					case 0b11:
 						// with RRX or ROR_C
-						if imm5 == 0b00000 {
+						if imm5 == 0 {
 							shifted, carry = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
 						} else {
-							if imm5 == 0 {
-								shifted = arm.state.registers[Rm]
-								carry = arm.state.status.carry
-							} else {
-								shifted, carry = ROR_C(arm.state.registers[Rm], uint32(imm5))
-							}
+							shifted, carry = ROR_C(arm.state.registers[Rm], uint32(imm5))
 						}
 					default:
 						panic("impossible shift for ORN instruction")
@@ -671,7 +651,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						return &DisasmEntry{
 							Is32bit:  true,
 							Operator: "TEQ",
-							Operand:  fmt.Sprintf("R%d, R%d, %s #%d", Rn, Rm, shiftTypeToMnemonic(typ), imm5),
+							Operand:  fmt.Sprintf("R%d, R%d, %s #%d", Rn, Rm, shiftTypeToMnemonic(typ, imm5), imm5),
 						}
 					}
 				} else {
@@ -679,7 +659,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						return &DisasmEntry{
 							Is32bit:  true,
 							Operator: fmt.Sprintf("EOR%s", setFlagsMnemonic(setFlags)),
-							Operand:  fmt.Sprintf("R%d, R%d, R%d, %s #%d", Rd, Rn, Rm, shiftTypeToMnemonic(typ), imm5),
+							Operand:  fmt.Sprintf("R%d, R%d, R%d, %s #%d", Rd, Rn, Rm, shiftTypeToMnemonic(typ, imm5), imm5),
 						}
 					}
 				}
@@ -715,7 +695,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
 				case 0b11:
 					// with RRX or ROR_C
-					if imm5 == 0b00000 {
+					if imm5 == 0 {
 						shifted, carry = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
 					} else {
 						shifted, carry = ROR_C(arm.state.registers[Rm], uint32(imm5))
@@ -776,14 +756,10 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
 					case 0b11:
 						// with RRX or ROR_C
-						if imm5 == 0b00000 {
+						if imm5 == 0 {
 							shifted, _ = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
 						} else {
-							if imm5 == 0 {
-								shifted = arm.state.registers[Rm]
-							} else {
-								shifted, _ = ROR_C(arm.state.registers[Rm], uint32(imm5))
-							}
+							shifted, _ = ROR_C(arm.state.registers[Rm], uint32(imm5))
 						}
 					default:
 						panic("impossible shift for CMN (register) instruction")
@@ -805,7 +781,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						return &DisasmEntry{
 							Is32bit:  true,
 							Operator: fmt.Sprintf("ADD%s", setFlagsMnemonic(setFlags)),
-							Operand:  fmt.Sprintf("R%d, R%d, R%d, %s #%d", Rd, Rn, Rm, shiftTypeToMnemonic(typ), imm5),
+							Operand:  fmt.Sprintf("R%d, R%d, R%d, %s #%d", Rd, Rn, Rm, shiftTypeToMnemonic(typ, imm5), imm5),
 						}
 					}
 
@@ -829,14 +805,10 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
 					case 0b11:
 						// with RRX or ROR_C
-						if imm5 == 0b00000 {
+						if imm5 == 0 {
 							shifted, _ = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
 						} else {
-							if imm5 == 0 {
-								shifted = arm.state.registers[Rm]
-							} else {
-								shifted, _ = ROR_C(arm.state.registers[Rm], uint32(imm5))
-							}
+							shifted, _ = ROR_C(arm.state.registers[Rm], uint32(imm5))
 						}
 					default:
 						panic("impossible shift for ADD (register) instruction")
@@ -866,7 +838,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					return &DisasmEntry{
 						Is32bit:  true,
 						Operator: fmt.Sprintf("ADD%s", setFlagsMnemonic(setFlags)),
-						Operand:  fmt.Sprintf("R%d, R%d, R%d, %s #%d", Rd, Rn, Rm, shiftTypeToMnemonic(typ), imm5),
+						Operand:  fmt.Sprintf("R%d, R%d, R%d, %s #%d", Rd, Rn, Rm, shiftTypeToMnemonic(typ, imm5), imm5),
 					}
 				}
 
@@ -890,14 +862,10 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
 				case 0b11:
 					// with RRX or ROR_C
-					if imm5 == 0b00000 {
+					if imm5 == 0 {
 						shifted, _ = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
 					} else {
-						if imm5 == 0 {
-							shifted = arm.state.registers[Rm]
-						} else {
-							shifted, _ = ROR_C(arm.state.registers[Rm], uint32(imm5))
-						}
+						shifted, _ = ROR_C(arm.state.registers[Rm], uint32(imm5))
 					}
 				default:
 					panic("impossible shift for ADC (register) instruction")
@@ -932,7 +900,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					return &DisasmEntry{
 						Is32bit:  true,
 						Operator: fmt.Sprintf("SBC%s", setFlagsMnemonic(setFlags)),
-						Operand:  fmt.Sprintf("R%d, R%d, R%d, %s #%d", Rd, Rn, Rm, shiftTypeToMnemonic(typ), imm5),
+						Operand:  fmt.Sprintf("R%d, R%d, R%d, %s #%d", Rd, Rn, Rm, shiftTypeToMnemonic(typ, imm5), imm5),
 					}
 				}
 
@@ -961,14 +929,10 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
 				case 0b11:
 					// with RRX or ROR_C
-					if imm5 == 0b00000 {
+					if imm5 == 0 {
 						shifted, _ = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
 					} else {
-						if imm5 == 0 {
-							shifted = arm.state.registers[Rm]
-						} else {
-							shifted, _ = ROR_C(arm.state.registers[Rm], uint32(imm5))
-						}
+						shifted, _ = ROR_C(arm.state.registers[Rm], uint32(imm5))
 					}
 				default:
 					panic("impossible shift for SBC (register) instruction")
@@ -998,7 +962,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						return &DisasmEntry{
 							Is32bit:  true,
 							Operator: "CMP",
-							Operand:  fmt.Sprintf("R%d, R%d, %s #%d", Rn, Rm, shiftTypeToMnemonic(typ), imm5),
+							Operand:  fmt.Sprintf("R%d, R%d, %s #%d", Rn, Rm, shiftTypeToMnemonic(typ, imm5), imm5),
 						}
 					}
 
@@ -1022,14 +986,10 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
 					case 0b11:
 						// with RRX or ROR_C
-						if imm5 == 0b00000 {
+						if imm5 == 0 {
 							shifted, _ = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
 						} else {
-							if imm5 == 0 {
-								shifted = arm.state.registers[Rm]
-							} else {
-								shifted, _ = ROR_C(arm.state.registers[Rm], uint32(imm5))
-							}
+							shifted, _ = ROR_C(arm.state.registers[Rm], uint32(imm5))
 						}
 					default:
 						panic("impossible shift for CMP (register) instruction")
@@ -1056,7 +1016,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						return &DisasmEntry{
 							Is32bit:  true,
 							Operator: fmt.Sprintf("SUB%s", setFlagsMnemonic(setFlags)),
-							Operand:  fmt.Sprintf("R%d, R%d, R%d, %s #%d", Rd, Rn, Rm, shiftTypeToMnemonic(typ), imm5),
+							Operand:  fmt.Sprintf("R%d, R%d, R%d, %s #%d", Rd, Rn, Rm, shiftTypeToMnemonic(typ, imm5), imm5),
 						}
 					}
 
@@ -1080,14 +1040,10 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
 					case 0b11:
 						// with RRX or ROR_C
-						if imm5 == 0b00000 {
+						if imm5 == 0 {
 							shifted, _ = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
 						} else {
-							if imm5 == 0 {
-								shifted = arm.state.registers[Rm]
-							} else {
-								shifted, _ = ROR_C(arm.state.registers[Rm], uint32(imm5))
-							}
+							shifted, _ = ROR_C(arm.state.registers[Rm], uint32(imm5))
 						}
 					default:
 						panic("impossible shift for SUB (register) instruction")
@@ -1117,7 +1073,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					return &DisasmEntry{
 						Is32bit:  true,
 						Operator: fmt.Sprintf("RSB%s", setFlagsMnemonic(setFlags)),
-						Operand:  fmt.Sprintf("R%d, R%d, R%d, %s #%d", Rd, Rn, Rm, shiftTypeToMnemonic(typ), imm5),
+						Operand:  fmt.Sprintf("R%d, R%d, R%d, %s #%d", Rd, Rn, Rm, shiftTypeToMnemonic(typ, imm5), imm5),
 					}
 				}
 
@@ -1141,14 +1097,10 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					shifted = uint32(int32(arm.state.registers[Rm]) >> imm5)
 				case 0b11:
 					// with RRX or ROR_C
-					if imm5 == 0b00000 {
+					if imm5 == 0 {
 						shifted, _ = RRX_C(arm.state.registers[Rm], arm.state.status.carry)
 					} else {
-						if imm5 == 0 {
-							shifted = arm.state.registers[Rm]
-						} else {
-							shifted, _ = ROR_C(arm.state.registers[Rm], uint32(imm5))
-						}
+						shifted, _ = ROR_C(arm.state.registers[Rm], uint32(imm5))
 					}
 				default:
 					panic("impossible shift for RSB (register) instruction")
