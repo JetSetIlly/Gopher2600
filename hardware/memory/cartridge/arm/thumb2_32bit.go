@@ -118,7 +118,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					if imm5 == 0 {
 						carry = arm.state.status.carry
 					} else {
-						m := uint32(0x01) << (31 - imm5)
+						m := uint32(0x01) << (32 - imm5)
 						carry = arm.state.registers[Rm]&m != 0
 					}
 					shifted = arm.state.registers[Rm] << imm5
@@ -193,7 +193,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					// with logical left shift
 
 					// carry bit
-					m := uint32(0x01) << (31 - imm5)
+					m := uint32(0x01) << (32 - imm5)
 					carry = arm.state.registers[Rm]&m != 0
 
 					// perform shift
@@ -462,7 +462,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						if imm5 == 0 {
 							carry = arm.state.status.carry
 						} else {
-							m := uint32(0x01) << (31 - imm5)
+							m := uint32(0x01) << (32 - imm5)
 							carry = arm.state.registers[Rm]&m != 0
 						}
 						shifted = arm.state.registers[Rm] << imm5
@@ -531,7 +531,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						if imm5 == 0 {
 							carry = arm.state.status.carry
 						} else {
-							m := uint32(0x01) << (31 - imm5)
+							m := uint32(0x01) << (32 - imm5)
 							carry = arm.state.registers[Rm]&m != 0
 						}
 						shifted = arm.state.registers[Rm] << imm5
@@ -602,7 +602,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 						if imm5 == 0 {
 							carry = arm.state.status.carry
 						} else {
-							m := uint32(0x01) << (31 - imm5)
+							m := uint32(0x01) << (32 - imm5)
 							carry = arm.state.registers[Rm]&m != 0
 						}
 						shifted = arm.state.registers[Rm] << imm5
@@ -693,7 +693,7 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 					if imm5 == 0 {
 						carry = arm.state.status.carry
 					} else {
-						m := uint32(0x01) << (31 - imm5)
+						m := uint32(0x01) << (32 - imm5)
 						carry = arm.state.registers[Rm]&m != 0
 					}
 					shifted = arm.state.registers[Rm] << imm5
