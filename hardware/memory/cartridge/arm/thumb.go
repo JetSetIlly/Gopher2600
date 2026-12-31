@@ -417,7 +417,9 @@ func (arm *ARM) decodeThumbALUoperations(opcode uint16) decodeFunction {
 				}
 			}
 
-			shift = arm.state.registers[srcReg]
+			// "4.6.69 LSL (register)" of "Thumb-2 Supplement" makes clear that the shift amount is
+			// the lower 8bits of the source register
+			shift = arm.state.registers[srcReg] & 0xff
 
 			// if Rs[7:0] == 0
 			//		C Flag = unaffected
@@ -465,7 +467,9 @@ func (arm *ARM) decodeThumbALUoperations(opcode uint16) decodeFunction {
 				}
 			}
 
-			shift = arm.state.registers[srcReg]
+			// "4.6.71 LSR (register)" of "Thumb-2 Supplement" makes clear that the shift amount is
+			// the lower 8bits of the source register
+			shift = arm.state.registers[srcReg] & 0xff
 
 			// if Rs[7:0] == 0 then
 			//		C Flag = unaffected
@@ -513,7 +517,9 @@ func (arm *ARM) decodeThumbALUoperations(opcode uint16) decodeFunction {
 				}
 			}
 
-			shift = arm.state.registers[srcReg]
+			// "4.6.11 ASR (register)" of "Thumb-2 Supplement" makes clear that the shift amount is
+			// the lower 8bits of the source register
+			shift = arm.state.registers[srcReg] & 0xff
 
 			// if Rs[7:0] == 0 then
 			//		C Flag = unaffected
@@ -615,7 +621,9 @@ func (arm *ARM) decodeThumbALUoperations(opcode uint16) decodeFunction {
 				}
 			}
 
-			shift = arm.state.registers[srcReg]
+			// "4.6.116 ROR (register)" of "Thumb-2 Supplement" makes clear that the shift amount is
+			// the lower 8bits of the source register
+			shift = arm.state.registers[srcReg] & 0xff
 
 			// if Rs[7:0] == 0 then
 			//		C Flag = unaffected
