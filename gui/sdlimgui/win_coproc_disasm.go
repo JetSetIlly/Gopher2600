@@ -269,7 +269,7 @@ func (win *winCoProcDisasm) drawDisasm(dsm *disassembly.DisasmEntries, lastExecu
 			var results imgui.ListClipper
 
 			if lastExecution {
-				win.img.imguiLongText("COPROC_DISASM_CHANGED")
+				win.img.imguiLongText(lit("COPROC_DISASM_CHANGED"))
 				imgui.ListClipperAll(len(dsm.LastExecution), func(i int) {
 					if i >= len(dsm.LastExecution) {
 						imgui.Text("")

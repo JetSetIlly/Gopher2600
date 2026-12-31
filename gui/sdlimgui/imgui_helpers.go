@@ -500,11 +500,22 @@ func imguiComboBoxV(id string, selected string, f func(), setWidth bool) {
 }
 
 func (img *SdlImgui) imguiLongText(s string) {
+	w := 2 * int(imgui.ContentRegionAvail().X/imgui.FontSize())
+	img.imguiLongTextV(s, w)
+}
+
+func (img *SdlImgui) imguiLongTextV(s string, w int) {
 	imgui.BeginGroup()
 	imgui.PushFont(img.fonts.smallerGui)
-	for _, t := range wrapText(lit(s), 2*int(imgui.ContentRegionAvail().X/imgui.FontSize())) {
-		imgui.Text(t)
+	var p imgui.Vec2
+	for ln := range strings.SplitSeq(s, "\n") {
+		for _, t := range wrapText(ln, w) {
+			imgui.Text(t)
+		}
+		p = imgui.CursorPos()
+		imgui.Spacing()
 	}
+	imgui.SetCursorPos(p)
 	imgui.PopFont()
 	imgui.EndGroup()
 }

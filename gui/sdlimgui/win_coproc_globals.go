@@ -126,7 +126,7 @@ func (win *winCoProcGlobals) draw() {
 func (win *winCoProcGlobals) drawList(src *dwarf.Source, hotlist bool) {
 	if hotlist && len(src.Hotlist.Sorted.Variables) == 0 {
 		imgui.AlignTextToFramePadding()
-		win.img.imguiLongText("NO_GLOBAL_HOTLIST")
+		win.img.imguiLongText(lit("NO_GLOBAL_HOTLIST"))
 		return
 	}
 

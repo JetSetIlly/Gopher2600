@@ -88,10 +88,8 @@ func (win *winPrefs) drawUsingBevel() bool {
 		win.img.crt.useBevel.Set(bvl)
 	}
 
-	win.img.imguiLongText("ONE_BEVEL")
+	win.img.imguiLongText(lit("ONE_BEVEL"))
 
-	imgui.Spacing()
-	imgui.Spacing()
 	return bvl
 }
 

@@ -575,7 +575,7 @@ func (win *winCoProcProfiling) drawFunctions(src *dwarf.Source) {
 					imgui.Text(string(fonts.Warning))
 					imgui.PopStyleColor()
 					imgui.SameLineV(0, 5)
-					win.img.imguiLongText("CALLSTACK_INDETERMINATE")
+					win.img.imguiLongText(lit("CALLSTACK_INDETERMINATE"))
 				}, true)
 			}
 
@@ -1147,7 +1147,7 @@ func (win *winCoProcProfiling) tooltip(fn *dwarf.SourceFunction, ln *dwarf.Sourc
 	win.img.imguiTooltip(func() {
 		if fn.IsStub() {
 			if fn.Name == dwarf.DriverFunctionName {
-				win.img.imguiLongText("DRIVER_DESCRIPTION")
+				win.img.imguiLongText(lit("DRIVER_DESCRIPTION"))
 			} else {
 				win.img.drawFilenameAndLineNumber(ln.File.ShortFilename, ln.LineNumber, -1)
 			}

@@ -331,7 +331,7 @@ func (win *winPrefs) drawDebuggerTab() {
 func (win *winPrefs) drawRewindTab() {
 	imgui.Spacing()
 
-	win.img.imguiLongText("REWIND_CHANGE")
+	win.img.imguiLongText(lit("REWIND_CHANGE"))
 	imgui.Spacing()
 
 	rewindMaxEntries := int32(win.img.dbg.Rewind.Prefs.MaxEntries.Get().(int))
@@ -344,7 +344,7 @@ func (win *winPrefs) drawRewindTab() {
 	imgui.Spacing()
 	imgui.Spacing()
 
-	win.img.imguiLongText("REWIND_HIGH_FREQ")
+	win.img.imguiLongText(lit("REWIND_HIGH_FREQ"))
 	imgui.Spacing()
 
 	rewindFreq := int32(win.img.dbg.Rewind.Prefs.Freq.Get().(int))
@@ -477,7 +477,7 @@ func (win *winPrefs) drawVCS() {
 				imgui.Text(fmt.Sprintf(" %c", fonts.Warning))
 				imgui.PopStyleColor()
 				imgui.SameLine()
-				win.img.imguiLongText("ATARIVOX_MUTE")
+				win.img.imguiLongText(lit("ATARIVOX_MUTE"))
 			}
 		}
 

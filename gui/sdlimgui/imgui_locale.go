@@ -806,4 +806,19 @@ var localeEnglish = map[string]string{
 	"MEMORY_FAULT_STACK":       "Results of memory access are unreliable after a stack collision",
 	"IMMEDIATE_PROFILING_WARN": "Emulation in 'immediate ARM execution' mode. Profiling unavailable",
 	"OPTIMISED_PROFILING_WARN": "Source compiled with optimisation. Some profiling results may be misleading",
+
+	// modal windows
+	"Undefined Symbols in ELF file":              "",
+	"Continue with 'undefined function' handler": "",
+	"MODAL_ELF_UNDEFINED_SYMBOLS":                "The ELF ROM contains an undefined symbol. Rather than aborting the loading process the symbol has been linked to the undefined symbol handler\n\nThe ROM will progress as expected until the symbol is accessed\n\nIf the symbol is accessed during execution a memory fault will be generated",
+
+	"Unsupported DWARF Data":      "",
+	"Continue without DWARF data": "",
+	"MODAL_DWARF_WARNING_1":       "The DWARF data being loaded for your development purposes is not supported and will not be used\n\nIf you are using the GNU compiler to prepare the ROM, the debugging options should be:",
+	"MODAL_DWARF_WARNING_2":       "For other compilers it's important that the emitted DWARF data complies with version 4 with no custom operators",
+
+	"PlusROM First Installation":       "",
+	"I'm happy with my nick":           "",
+	"nick is not valid":                "",
+	"MODAL_PLUSROM_FIRST_INSTALLATION": "This looks like your first time using a PlusROM cartridge\n\nBefore proceeding it is a good idea for you to set your 'nick'\n\nThis will be used to identify you when contacting the PlusROM server",
 }
