@@ -278,22 +278,23 @@ http://www.festvox.org/docs/manual-2.4.0/festival_toc.html
 * Andrew Rice
 * David Kelly
 * And those from the wider Atari community:
-	* alex_79
-	* Andrew Davie
-	* Christian Speckner (DirtyHairy)
-	* Darrell Spice (Spiceware)
-   	* Dion Olsthoorn (Dionoid)
-	* Fred Quimby (Batari)
-	* James O'Brien (ZeroPageHomebrew)
-	* John Champeau (Champ Games)
+    * alex_79
+    * Andrew Davie
+    * Christian Speckner (DirtyHairy)
+    * Darrell Spice (Spiceware)
+    * Dion Olsthoorn (Dionoid)
+    * Fred Quimby (Batari)
+    * James O'Brien (ZeroPageHomebrew)
+    * John Champeau (Champ Games)
     * Juan Sanchez
-	* Marco Johannes (MarcoJ)
+    * Marco Johannes (MarcoJ)
     * Michael Scott Bachman (Mike_at_AEI)
-	* MrSQL
-	* Rob Bairos
-	* Rob Tuccitto (Trebor)
-	* Thomas Jenztsch
-	* Wolfgang Stubig (Al Nafuur)
-	* Zachary Scolaro
+    * MrSQL
+    * Newbroo-Games
+    * Rob Bairos
+    * Rob Tuccitto (Trebor)
+    * Thomas Jenztsch
+    * Wolfgang Stubig (Al Nafuur)
+    * Zachary Scolaro
 
 _Logo is based on [Gopherize.me](https://github.com/matryer/gopherize.me) which itself is based on the work of [Ashley McNamara](https://github.com/ashleymcnamara/gophers) and is [licensed under the Creative Commons](https://github.com/ashleymcnamara/gophers/blob/master/LICENSE)_
