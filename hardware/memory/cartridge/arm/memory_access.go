@@ -70,7 +70,7 @@ func (arm *ARM) read8bit(addr uint32) uint8 {
 	// should not have been given valid results from MapAddress(). the checks in the 16/32bit
 	// are more necessary because MapAddress() is not made aware of whether the access is more than
 	// 8bit and so can return a valid result for the very last address of a memory area
-	if idx >= uint32(len(*mem)-1) {
+	if idx >= uint32(len(*mem)) {
 		arm.illegalAccess("Read 8bit", addr)
 		return uint8(arm.mmap.IllegalAccessValue)
 	}
