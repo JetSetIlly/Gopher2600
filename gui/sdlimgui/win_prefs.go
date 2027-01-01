@@ -499,6 +499,8 @@ func (win *winPrefs) drawLocaleTab() {
 			err := win.img.locale.Set(l)
 			if err != nil {
 				logger.Log(logger.Allow, "sdlimgui", err.Error())
+			} else {
+				win.img.prefs.language.Set(l)
 			}
 		}
 	}

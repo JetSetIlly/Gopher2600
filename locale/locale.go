@@ -171,7 +171,7 @@ func Initialise(pth string, def Catalogue, logger io.Writer) *Locales {
 // Set the localisation to the specified language.
 func (loc *Locales) Set(language string) error {
 	if _, ok := loc.available[language]; !ok {
-		return fmt.Errorf("locale: %s is not available", language)
+		return fmt.Errorf("locale: language '%s' is not available", language)
 	}
 	loc.active = language
 	return nil

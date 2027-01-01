@@ -42,7 +42,7 @@ type preferences struct {
 	// prefs that will be saved automatically on program exit
 	saveOnExitDsk *prefs.Disk
 
-	// debugger preferences
+	// debugger options
 	terminalOnError           prefs.Bool
 	audioMuteDebugger         prefs.Bool
 	showTooltips              prefs.Bool
@@ -57,20 +57,20 @@ type preferences struct {
 	frameStepCount            prefs.Int
 	cpuColourStatus           prefs.Bool
 
-	// arm profiler preferences
+	// arm profiler options
 	armProfilerHideUnexecuted prefs.Bool
 	armProfilerPercentile     prefs.Bool
 	armProfilerCumulative     prefs.Bool
 	armProfilerCyclesPerCall  prefs.Bool
 
-	// playmode preferences
+	// playmode options
 	audioMutePlaymode    prefs.Bool
 	fpsDetail            prefs.Bool
 	activePause          prefs.Bool
 	paddleOnMouseCapture prefs.Bool
 	enableVideoHotkey    prefs.Bool
 
-	// playmode notifications
+	// playmode options
 	controllerNotifcations    prefs.Bool
 	plusromNotifications      prefs.Bool
 	superchargerNotifications prefs.Bool
@@ -79,6 +79,9 @@ type preferences struct {
 	memoryUsageInOverlay      prefs.Bool
 	frameQueueMeterInOverlay  prefs.Bool
 	audioQueueMeterInOverlay  prefs.Bool
+
+	// locale options
+	language prefs.String
 
 	// fonts
 	guiFontSize         prefs.Int
@@ -243,7 +246,13 @@ func newPreferences(img *SdlImgui) (*preferences, error) {
 
 	// playmode audio mute options later
 
-	// fonts (only used when compiled with imguifreetype build tag)
+	// locale
+	err = p.dsk.Add("sdlimgui.language", &p.language)
+	if err != nil {
+		return nil, err
+	}
+
+	// fonts
 	err = p.dsk.Add("sdlimgui.fonts.size.gui", &p.guiFontSize)
 	if err != nil {
 		return nil, err
@@ -412,6 +421,7 @@ func (p *preferences) setDefaults() {
 	p.memoryUsageInOverlay.Set(false)
 	p.frameQueueMeterInOverlay.Set(false)
 	p.audioQueueMeterInOverlay.Set(false)
+	p.language.Set("English")
 	p.guiFontSize.Set(13)
 	p.terminalFontSize.Set(12)
 	p.codeFontSize.Set(15)

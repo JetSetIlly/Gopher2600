@@ -260,7 +260,13 @@ func NewSdlImgui(dbg *debugger.Debugger) (*SdlImgui, error) {
 	// load preferences
 	err = img.prefs.load()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("sdlimgui: %w", err)
+	}
+
+	// set language
+	err = img.locale.Set(img.prefs.language.String())
+	if err != nil {
+		return nil, fmt.Errorf("sdlimgui: %w", err)
 	}
 
 	return img, nil
