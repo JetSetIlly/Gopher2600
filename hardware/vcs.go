@@ -126,14 +126,6 @@ func (vcs *VCS) End() {
 //
 // The emulated VCS is *not* reset after InsertCartridge()
 func (vcs *VCS) InsertCartridge(cartload cartridgeloader.Loader, consoleHook func()) (rerr error) {
-	// reset machine
-	defer func() {
-		err := vcs.Reset()
-		if err != nil {
-			rerr = err
-		}
-	}()
-
 	vcs.Env.Loader = cartload
 
 	if vcs.Env.Loader.Filename == "" {
@@ -157,6 +149,11 @@ func (vcs *VCS) InsertCartridge(cartload cartridgeloader.Loader, consoleHook fun
 
 	if consoleHook != nil {
 		consoleHook()
+	}
+
+	err := vcs.Reset()
+	if err != nil {
+		rerr = err
 	}
 
 	return nil
