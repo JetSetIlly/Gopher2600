@@ -637,14 +637,14 @@ func (arm *ARM) decodeThumbALUoperations(opcode uint16) decodeFunction {
 			// N Flag = Rd[31]
 			// Z Flag = if Rd == 0 then 1 else 0
 			// V Flag = unaffected
-			if shift&0xff == 0 {
+			if shift == 0 {
 				// unaffected
 			} else if shift&0x1f == 0 {
 				if arm.state.status.itMask == 0b0000 {
 					arm.state.status.setCarry(arm.state.registers[destReg]&0x80000000 == 0x80000000)
 				}
 			} else {
-				m := uint32(0x01) << (shift - 1)
+				m := uint32(0x01) << ((shift & 0x1f) - 1)
 				if arm.state.status.itMask == 0b0000 {
 					arm.state.status.setCarry(arm.state.registers[destReg]&m == m)
 				}
