@@ -186,12 +186,12 @@ func (arm *ARM) decode32bitThumb2DataProcessingNonImmediate(opcode uint16) decod
 				switch typ {
 				case 0b00:
 					// with logical left shift
-
-					// carry bit
-					m := uint32(0x01) << (32 - imm5)
-					carry = arm.state.registers[Rm]&m != 0
-
-					// perform shift
+					if imm5 == 0 {
+						carry = arm.state.status.carry
+					} else {
+						m := uint32(0x01) << (32 - imm5)
+						carry = arm.state.registers[Rm]&m != 0
+					}
 					shifted = arm.state.registers[Rm] << imm5
 
 				case 0b01:
