@@ -181,10 +181,11 @@ func (arm *ARM) decodeThumbMoveShiftedRegister(opcode uint16) decodeFunction {
 			//		Rd = Rm Arithmetic_Shift_Right immed_5
 
 			if shift == 0 {
+				carry := srcVal&0x80000000 == 0x80000000
 				if arm.state.status.itMask == 0b0000 {
-					arm.state.status.setCarry(srcVal&0x80000000 == 0x80000000)
+					arm.state.status.setCarry(carry)
 				}
-				if arm.state.status.carry {
+				if carry {
 					arm.state.registers[destReg] = 0xffffffff
 				} else {
 					arm.state.registers[destReg] = 0x00000000
