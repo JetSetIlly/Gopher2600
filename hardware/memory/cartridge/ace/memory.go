@@ -313,6 +313,8 @@ func (mem *aceMemory) Snapshot() *aceMemory {
 	copy(m.flash, mem.flash)
 	m.sram = make([]byte, len(mem.sram))
 	copy(m.sram, mem.sram)
+	m.sramStack = make([]byte, len(mem.sramStack))
+	copy(m.sramStack, mem.sramStack)
 	return &m
 }
 
