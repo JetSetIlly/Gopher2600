@@ -198,7 +198,6 @@ func (cart *Ace) runARM() bool {
 
 		switch cart.yieldHook.CartYield(cart.mem.yield) {
 		case coprocessor.YieldHookEnd:
-			cart.mem.armInterruptCt = maxArmInterrupCt
 			return false
 		case coprocessor.YieldHookContinue:
 			cart.mem.yield, cycles = cart.arm.Run()
@@ -223,12 +222,12 @@ func (cart *Ace) AccessPassive(addr uint16, data uint8) error {
 		cart.mem.gpio[ADDR_IDR-cart.mem.gpioOrigin+1] = uint8(addr >> 8)
 
 		// continue and wait for the sixth YieldSyncWithVCS...
+		cart.mem.armInterruptCt = 0
 		for cart.mem.armInterruptCt < maxArmInterrupCt {
 			if !cart.runARM() {
 				break // for loop
 			}
 		}
-		cart.mem.armInterruptCt = 0
 	}
 
 	return nil
