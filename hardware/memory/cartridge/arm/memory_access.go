@@ -129,7 +129,7 @@ func (arm *ARM) write8bit(addr uint32, val uint8) {
 	// should not have been given valid results from MapAddress(). the checks in the 16/32bit are
 	// more necessary because MapAddress() is not made aware of whether the access is more than 8bit
 	// and so can return a valid result for the very last address of a memory area
-	if idx >= uint32(len(*mem)-1) {
+	if idx >= uint32(len(*mem)) {
 		arm.illegalAccess("Write 8bit", addr)
 		return
 	}
