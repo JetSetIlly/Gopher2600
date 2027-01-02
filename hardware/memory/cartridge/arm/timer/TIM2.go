@@ -315,6 +315,6 @@ func (t *cycles) step(cycles float32) bool {
 func (t *cycles) resolve() uint32 {
 	t.accumulation /= t.clkDiv
 	i, f := math.Modf(float64(t.accumulation))
-	t.accumulation = float32(f)
+	t.accumulation = float32(f * float64(t.clkDiv))
 	return uint32(i)
 }
