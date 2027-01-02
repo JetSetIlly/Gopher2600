@@ -2194,14 +2194,11 @@ func (arm *ARM) decode32bitThumb2DataProcessing(opcode uint16) decodeFunction {
 		imm8 := opcode & 0x00ff
 		imm12 := (i << 11) | (imm3 << 8) | imm8
 
-		// some of the instructions in this group (ADD, CMP, etc.) are not
-		// interested in the output carry from the ThumbExandImm_c() function.
-		// in those cases, the carry flag is obtained by other mean
-		imm32, carry := ThumbExpandImm_C(uint32(imm12), arm.state.status.carry)
-
 		switch op {
 		case 0b0000:
 			if Rd == 0b1111 && setFlags {
+				imm32, carry := ThumbExpandImm_C(uint32(imm12), arm.state.status.carry)
+
 				// "4.6.192 TST (immediate)" of "Thumb-2 Supplement"
 				return func() *DisasmEntry {
 					if arm.decodeOnly {
@@ -2224,6 +2221,8 @@ func (arm *ARM) decode32bitThumb2DataProcessing(opcode uint16) decodeFunction {
 			} else {
 				// "4.6.8 AND (immediate)" of "Thumb-2 Supplement"
 				return func() *DisasmEntry {
+					imm32, carry := ThumbExpandImm_C(uint32(imm12), arm.state.status.carry)
+
 					if arm.decodeOnly {
 						return &DisasmEntry{
 							Is32bit:  true,
@@ -2251,6 +2250,8 @@ func (arm *ARM) decode32bitThumb2DataProcessing(opcode uint16) decodeFunction {
 			// "4.6.15 BIC (immediate)" of "Thumb-2 Supplement"
 			// T1 encoding
 			return func() *DisasmEntry {
+				imm32, carry := ThumbExpandImm_C(uint32(imm12), arm.state.status.carry)
+
 				if arm.decodeOnly {
 					return &DisasmEntry{
 						Is32bit:  true,
@@ -2278,6 +2279,8 @@ func (arm *ARM) decode32bitThumb2DataProcessing(opcode uint16) decodeFunction {
 				// "4.6.76 MOV (immediate)" of "Thumb-2 Supplement"
 				// T2 encoding
 				return func() *DisasmEntry {
+					imm32, carry := ThumbExpandImm_C(uint32(imm12), arm.state.status.carry)
+
 					if arm.decodeOnly {
 						return &DisasmEntry{
 							Is32bit:  true,
@@ -2302,6 +2305,8 @@ func (arm *ARM) decode32bitThumb2DataProcessing(opcode uint16) decodeFunction {
 			} else {
 				// "4.6.91 ORR (immediate)" of "Thumb-2 Supplement"
 				return func() *DisasmEntry {
+					imm32, carry := ThumbExpandImm_C(uint32(imm12), arm.state.status.carry)
+
 					if arm.decodeOnly {
 						return &DisasmEntry{
 							Is32bit:  true,
@@ -2329,6 +2334,8 @@ func (arm *ARM) decode32bitThumb2DataProcessing(opcode uint16) decodeFunction {
 			if Rn == 0b1111 {
 				// "4.6.85 MVN (immediate)" of "Thumb-2 Supplement"
 				return func() *DisasmEntry {
+					imm32, carry := ThumbExpandImm_C(uint32(imm12), arm.state.status.carry)
+
 					if arm.decodeOnly {
 						return &DisasmEntry{
 							Is32bit:  true,
@@ -2353,6 +2360,8 @@ func (arm *ARM) decode32bitThumb2DataProcessing(opcode uint16) decodeFunction {
 			} else {
 				// "4.6.89 ORN (immediate)" of "Thumb-2 Supplement"
 				return func() *DisasmEntry {
+					imm32, carry := ThumbExpandImm_C(uint32(imm12), arm.state.status.carry)
+
 					if arm.decodeOnly {
 						return &DisasmEntry{
 							Is32bit:  true,
@@ -2378,6 +2387,7 @@ func (arm *ARM) decode32bitThumb2DataProcessing(opcode uint16) decodeFunction {
 
 		case 0b0100:
 			return func() *DisasmEntry {
+				imm32, carry := ThumbExpandImm_C(uint32(imm12), arm.state.status.carry)
 				result := arm.state.registers[Rn] ^ imm32
 
 				if Rd == 0b1111 && setFlags {
@@ -2419,6 +2429,8 @@ func (arm *ARM) decode32bitThumb2DataProcessing(opcode uint16) decodeFunction {
 				// "4.6.27 CMN (immediate)" of "Thumb-2 Supplement"
 				// T1 encoding
 				return func() *DisasmEntry {
+					imm32, _ := ThumbExpandImm_C(uint32(imm12), arm.state.status.carry)
+
 					if arm.decodeOnly {
 						return &DisasmEntry{
 							Is32bit:  true,
@@ -2440,6 +2452,8 @@ func (arm *ARM) decode32bitThumb2DataProcessing(opcode uint16) decodeFunction {
 				// "4.6.3 ADD (immediate)" of "Thumb-2 Supplement"
 				// T3 encoding
 				return func() *DisasmEntry {
+					imm32, _ := ThumbExpandImm_C(uint32(imm12), arm.state.status.carry)
+
 					if arm.decodeOnly {
 						return &DisasmEntry{
 							Is32bit:  true,
@@ -2468,6 +2482,8 @@ func (arm *ARM) decode32bitThumb2DataProcessing(opcode uint16) decodeFunction {
 			// "4.6.1 ADC (immediate)" of "Thumb-2 Supplement"
 			// T1 encoding
 			return func() *DisasmEntry {
+				imm32, _ := ThumbExpandImm_C(uint32(imm12), arm.state.status.carry)
+
 				if arm.decodeOnly {
 					return &DisasmEntry{
 						Is32bit:  true,
@@ -2501,6 +2517,8 @@ func (arm *ARM) decode32bitThumb2DataProcessing(opcode uint16) decodeFunction {
 			// "4.6.123 SBC (immediate)" of "Thumb-2 Supplement"
 			// T1 encoding
 			return func() *DisasmEntry {
+				imm32, _ := ThumbExpandImm_C(uint32(imm12), arm.state.status.carry)
+
 				if arm.decodeOnly {
 					return &DisasmEntry{
 						Is32bit:  true,
@@ -2534,6 +2552,8 @@ func (arm *ARM) decode32bitThumb2DataProcessing(opcode uint16) decodeFunction {
 			if Rd == 0b1111 {
 				// "4.6.29 CMP (immediate)" of "Thumb-2 Supplement"
 				return func() *DisasmEntry {
+					imm32, _ := ThumbExpandImm_C(uint32(imm12), arm.state.status.carry)
+
 					if arm.decodeOnly {
 						return &DisasmEntry{
 							Is32bit:  true,
@@ -2555,6 +2575,8 @@ func (arm *ARM) decode32bitThumb2DataProcessing(opcode uint16) decodeFunction {
 				// "4.6.176 SUB (immediate)" of "Thumb-2 Supplement"
 				// T3 encoding
 				return func() *DisasmEntry {
+					imm32, _ := ThumbExpandImm_C(uint32(imm12), arm.state.status.carry)
+
 					if arm.decodeOnly {
 						return &DisasmEntry{
 							Is32bit:  true,
@@ -2583,6 +2605,8 @@ func (arm *ARM) decode32bitThumb2DataProcessing(opcode uint16) decodeFunction {
 			// "4.6.118 RSB (immediate)" of "Thumb-2 Supplement"
 			// T2 encoding
 			return func() *DisasmEntry {
+				imm32, _ := ThumbExpandImm_C(uint32(imm12), arm.state.status.carry)
+
 				if arm.decodeOnly {
 					return &DisasmEntry{
 						Is32bit:  true,
