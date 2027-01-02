@@ -483,6 +483,7 @@ func NewDebugger(opts CommandLineOptions, create CreateUserInterface) (*Debugger
 
 	// set fps cap
 	dbg.vcs.TV.SetFPSLimit(opts.FpsCap)
+	dbg.gui.SetFeature(gui.ReqFPSCap, opts.FpsCap)
 
 	// initialise terminal
 	err = dbg.term.Initialise()

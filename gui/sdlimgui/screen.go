@@ -66,6 +66,7 @@ type screen struct {
 	lastVideoFrame atomic.Int64
 
 	monitorSync atomic.Bool
+	fpsCap      atomic.Bool
 
 	// monitor refresh rate in relation to emulated television refresh rate
 	monitorSyncSimilar atomic.Bool
@@ -773,5 +774,5 @@ func (scr *screen) DisplayRefreshRate() (float32, bool) {
 
 // WaitingForLimiter implements the limiter.Display interface
 func (scr *screen) WaitingForLimiter() bool {
-	return !scr.monitorSync.Load()
+	return !scr.monitorSync.Load() && scr.fpsCap.Load()
 }

@@ -162,7 +162,12 @@ func (img *SdlImgui) serviceSetFeature(request featureRequest) {
 		if err == nil {
 			romWin := img.wm.debuggerWindows[winSelectROMID].(*winSelectROM)
 			romWin.path = request.args[0].(*archivefs.AsyncPath)
-			err = nil
+		}
+
+	case gui.ReqFPSCap:
+		err = argLen(request.args, 1, 1)
+		if err == nil {
+			img.screen.fpsCap.Store(request.args[0].(bool))
 		}
 
 	default:

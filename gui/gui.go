@@ -74,4 +74,7 @@ const (
 
 	// the file system to use for file selection
 	ReqSetFileSystem FeatureReq = "ReqSetFileSystem" // archivefs.AsyncPath
+
+	// the gui should run without FPS considerations
+	ReqFPSCap FeatureReq = "ReqNoFPSCap" // bool
 )
